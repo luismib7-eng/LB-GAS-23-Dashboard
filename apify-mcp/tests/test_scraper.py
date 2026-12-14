@@ -165,6 +165,30 @@ async def test_datastore_etag_and_retry(texts):
     await client.aclose()
 
 
+async def test_cut_times_from_commits(texts):
+    commits = [
+        {"commit": {"message": "Precios 2026-12-14", "committer": {"date": "2026-12-14T02:23:32Z"}}},
+        {"commit": {"message": "Precios 2026-12-13", "committer": {"date": "2026-12-13T05:01:55Z"}}},
+        {"commit": {"message": "Merge pull request #1", "committer": {"date": "2026-12-12T01:00:00Z"}}},
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "api.github.com":
+            assert request.url.params["path"] == "fallback.csv" and request.url.params["sha"] == "main"
+            return httpx.Response(200, json=commits)
+        return httpx.Response(200, text=texts[request.url.path.rsplit("/", 1)[-1]])
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    ds = DataStore(base_url="https://raw.githubusercontent.com/o/r/main/", ttl_seconds=0, client=client)
+    s = await ds.get()
+    assert s.cut_time("2026-12-13") == "2026-12-12T23:01:55-06:00"  # real publication time, UTC-6
+    assert s.cut_time("2026-12-14") == "2026-12-13T20:23:32-06:00"
+    assert ISO_MX.match(s.cut_time("2026-12-11"))  # unknown -> fallback, still ISO UTC-6
+    r = service.find_cheapest_near(s, *GDL, 5, "regular", 1)
+    assert r.snapshot_at == "2026-12-12T23:01:55-06:00"
+    await client.aclose()
+
+
 # ---------------------------------------------------------------- MCP + PPE
 @pytest.fixture
 def mcp_env(monkeypatch, snap):

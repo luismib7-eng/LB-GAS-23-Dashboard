@@ -4,8 +4,8 @@
 Model Context Protocol (MCP) server that Claude, ChatGPT, Cursor, n8n or any MCP-compatible AI agent can call.
 
 The data comes from the public price feed of Mexico's **Comisión Nacional de Energía (CNE, formerly CRE)**. The
-[LB GAS 23 dashboard](https://github.com/luismib7-eng/LB-GAS-23_Dashboard) ETL cleans and enriches it every morning
-at 07:00 Mexico City time (UTC-6):
+[LB GAS 23 dashboard](https://github.com/luismib7-eng/LB-GAS-23-Dashboard) ETL cleans and enriches it once a day
+with GitHub Actions:
 
 - CNE station catalog join: legal name, municipality, state, region and coordinates
 - **INEGI DENUE** storefront name, address, postal code (código postal) and staff size
@@ -151,7 +151,9 @@ regular-gasoline stations in Jalisco.
 ## Data notes
 
 - Prices are in **MXN per liter**, exactly as each permit holder reported them to the CNE for the daily cut. The
-  feed has no per-station timestamp, so `snapshot_at` is the time of the daily cut (07:00, UTC-6).
+  feed has no per-station timestamp, so `snapshot_at` is the moment the cut was published (the ETL commit time,
+  ISO 8601 in UTC-6). Cuts are labelled with the UTC date of the ETL run, so a cut published at 20:23 Mexico City
+  time on Dec 13 is labelled `2026-12-14`.
 - Station identity is the **CNE/CRE permit** (`PL/…/EXP/ES/…`, or the `CNE/PL/…` format used for permits issued
   since 2025).
 - Municipality names repeat across states. For example, "Juárez" exists in Chihuahua, Nuevo León, Chiapas and
@@ -173,7 +175,7 @@ apify push                  # deploy (Standby is enabled in .actor/actor.json)
 ```
 
 Environment variables: `LBGAS23_DATA_URL` (CSV base URL, defaults to the dashboard's `main` branch on
-raw.githubusercontent.com) and `LBGAS23_CACHE_TTL` (seconds between ETag revalidations, default 1800).
+raw.githubusercontent.com; publication times come from the GitHub commits API) and `LBGAS23_CACHE_TTL` (seconds between ETag revalidations, default 1800).
 
 **Keywords:** Mexico gas prices API, precios gasolina México, CNE precios combustibles, CRE gasolineras, Magna Premium
 Diésel, fuel prices MCP server, gasolineras más baratas, INEGI DENUE, LB GAS 23.

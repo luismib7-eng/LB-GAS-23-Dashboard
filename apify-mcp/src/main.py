@@ -37,7 +37,7 @@ from .models import (
     StationList,
     StationReport,
 )
-from .scraper import DataStore, now_mx, snapshot_at
+from .scraper import DataStore, now_mx
 
 SERVER_NAME = "mexico-gas-prices-mcp"
 EVENT_LOOKUP = "price-lookup"
@@ -226,7 +226,7 @@ def get_server() -> FastMCP:
         mv = [r["Fecha"] for r in snap.moves]
         return DataStatus(
             source="CNE public price feed via LB GAS 23 dashboard ETL (" + store.base_url + ")",
-            latest_cut=snapshot_at(snap.latest) or None,
+            latest_cut=snap.cut_time(snap.latest) or None,
             cuts_in_memory=snap.dates,
             stations_in_catalog=len(snap.stations),
             stations_priced_latest=sum(1 for s in snap.stations.values() if snap.latest in s.prices),

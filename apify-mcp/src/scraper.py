@@ -1,7 +1,7 @@
 """Data layer: downloads and indexes the LB GAS 23 dashboard's published CSVs.
 
-The LB GAS 23 dashboard (github.com/luismib7-eng/LB-GAS-23_Dashboard) runs a
-GitHub Actions ETL every day at 13:00 UTC (07:00 Mexico Central Time): it
+The LB GAS 23 dashboard (github.com/luismib7-eng/LB-GAS-23-Dashboard) runs a
+GitHub Actions ETL once a day: it
 downloads the official CNE price XML (publicacionexterna.azurewebsites.net),
 joins it to the CNE station catalog by place_id, discards out-of-range prices,
 and commits clean CSVs. This module reads those CSVs over plain HTTP (no
@@ -35,9 +35,10 @@ import httpx
 
 log = logging.getLogger(__name__)
 
-DEFAULT_BASE_URL = "https://raw.githubusercontent.com/luismib7-eng/LB-GAS-23_Dashboard/main/"
+DEFAULT_BASE_URL = "https://raw.githubusercontent.com/luismib7-eng/LB-GAS-23-Dashboard/main/"
 MX_TZ = timezone(timedelta(hours=-6))  # Mexico Central Time, no DST since Oct 2022
-CUT_LOCAL_TIME = "07:00:00"  # the ETL runs at 13:00 UTC
+CUT_LOCAL_TIME = "07:00:00"  # fallback only: scheduled ETL time (13:00 UTC)
+_CUT_MSG = re.compile(r"Precios (\d{4}-\d{2}-\d{2})")
 FUELS = ("regular", "premium", "diesel")
 FUEL_COL = {"regular": "Regular", "premium": "Premium", "diesel": "Diesel"}
 PRICE_MIN, PRICE_MAX = 15.0, 45.0  # same cleaning rule as the dashboard ETL
@@ -102,9 +103,25 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * r * math.asin(math.sqrt(a))
 
 
-def snapshot_at(date: str | None) -> str:
-    """'2026-12-13' -> '2026-12-13T07:00:00-06:00' (time of the daily CNE cut)."""
-    return f"{date}T{CUT_LOCAL_TIME}-06:00" if date else ""
+def snapshot_at(date: str | None, cut_times: dict[str, str] | None = None) -> str:
+    """Publication time of a daily cut, ISO 8601 in UTC-6.
+
+    Uses the real time the ETL committed that cut ('Precios YYYY-MM-DD' commit)
+    when known. Otherwise '<date>T07:00:00-06:00', never later than now.
+    Note: the cut label is the UTC date of the ETL run, so a cut published at
+    20:23 local on Dec 13 is labelled 2026-12-14.
+    """
+    if not date:
+        return ""
+    if cut_times and date in cut_times:
+        return cut_times[date]
+    guess = f"{date}T{CUT_LOCAL_TIME}-06:00"
+    return min(guess, now_mx()) if guess[:10] >= now_mx()[:10] else guess
+
+
+def utc_to_mx(iso_utc: str) -> str:
+    dt = datetime.fromisoformat(iso_utc.replace("Z", "+00:00"))
+    return dt.astimezone(MX_TZ).replace(microsecond=0).isoformat()
 
 
 def now_mx() -> str:
@@ -162,13 +179,17 @@ class Snapshot:
     moves: list[dict[str, str]]
     behavior: dict[str, dict[str, str]]
     loaded_at: str
+    cut_times: dict[str, str] = field(default_factory=dict)  # cut date -> publication time (UTC-6)
 
     @property
     def latest(self) -> str | None:
         return self.dates[-1] if self.dates else None
 
+    def cut_time(self, date: str | None) -> str:
+        return snapshot_at(date, self.cut_times)
 
-def build_snapshot(texts: dict[str, str]) -> Snapshot:
+
+def build_snapshot(texts: dict[str, str], cut_times: dict[str, str] | None = None) -> Snapshot:
     stations: dict[str, Station] = {}
 
     for r in read_csv(texts["catalogo_estaciones.csv"]):
@@ -238,6 +259,7 @@ def build_snapshot(texts: dict[str, str]) -> Snapshot:
         moves=read_csv(texts["movimientos.csv"]),
         behavior=behavior,
         loaded_at=now_mx(),
+        cut_times=dict(cut_times or {}),
     )
 
 
@@ -259,6 +281,8 @@ class DataStore:
         self._checked_at = 0.0
         self._etags: dict[str, str] = {}
         self._texts: dict[str, str] = {}
+        self._cut_times: dict[str, str] = {}
+        self._commits_etag: str | None = None
 
     async def _http(self) -> httpx.AsyncClient:
         if self._client is None:
@@ -294,6 +318,45 @@ class DataStore:
                 delay *= 2
         raise RuntimeError(f"Could not download {name} after {attempts} attempts")
 
+    def _commits_url(self) -> str | None:
+        """GitHub API URL listing the ETL commits of fallback.csv, when the source is raw.githubusercontent.com."""
+        m = re.match(r"https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/(.*)$", self.base_url)
+        if not m:
+            return None
+        owner, repo, ref, prefix = m.groups()
+        return (
+            f"https://api.github.com/repos/{owner}/{repo}/commits"
+            f"?path={prefix}fallback.csv&sha={ref}&per_page=20"
+        )
+
+    async def _fetch_cut_times(self) -> bool:
+        """Best effort: map each cut date to the real commit time. Never raises. True if it changed."""
+        url = self._commits_url()
+        if not url:
+            return False
+        try:
+            client = await self._http()
+            headers = {"Accept": "application/vnd.github+json"}
+            if self._commits_etag:
+                headers["If-None-Match"] = self._commits_etag
+            resp = await client.get(url, headers=headers)
+            if resp.status_code != 200:
+                return False
+            times: dict[str, str] = {}
+            for c in resp.json():
+                commit = c.get("commit") or {}
+                m = _CUT_MSG.search(commit.get("message") or "")
+                when = (commit.get("committer") or {}).get("date")
+                if m and when and m.group(1) not in times:  # newest first: keep the latest publication
+                    times[m.group(1)] = utc_to_mx(when)
+            self._commits_etag = resp.headers.get("etag")
+            changed = times != self._cut_times
+            self._cut_times = times
+            return changed
+        except Exception as exc:  # noqa: BLE001 - optional enrichment
+            log.warning("Could not read cut publication times: %s", exc)
+            return False
+
     async def get(self) -> Snapshot:
         if self._snapshot is not None and time.monotonic() - self._checked_at < self.ttl:
             return self._snapshot
@@ -301,7 +364,7 @@ class DataStore:
             if self._snapshot is not None and time.monotonic() - self._checked_at < self.ttl:
                 return self._snapshot
             try:
-                changed = await asyncio.gather(*(self._fetch(n) for n in FILES))
+                changed = await asyncio.gather(*(self._fetch(n) for n in FILES), self._fetch_cut_times())
             except Exception:
                 if self._snapshot is not None:  # serve the last good copy rather than fail
                     log.exception("Refresh failed; serving cached data")
@@ -309,7 +372,7 @@ class DataStore:
                     return self._snapshot
                 raise
             if self._snapshot is None or any(changed):
-                self._snapshot = await asyncio.to_thread(build_snapshot, dict(self._texts))
+                self._snapshot = await asyncio.to_thread(build_snapshot, dict(self._texts), dict(self._cut_times))
                 log.info(
                     "Loaded %d stations, cuts %s", len(self._snapshot.stations), ", ".join(self._snapshot.dates)
                 )

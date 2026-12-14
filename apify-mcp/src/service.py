@@ -34,7 +34,6 @@ from .scraper import (
     norm,
     permit_key,
     quantile,
-    snapshot_at,
     text_matches,
     to_float,
     to_int,
@@ -85,7 +84,7 @@ def to_station_price(st: Station, snap: Snapshot, fuel: str = "regular", distanc
         premium=row[1] if row else None,
         diesel=row[2] if row else None,
         change_7d=_change_7d(st, fuel, snap),
-        snapshot_at=snapshot_at(d),
+        snapshot_at=snap.cut_time(d),
     )
 
 
@@ -130,7 +129,7 @@ def find_cheapest_near(
     lo, avg, hi = _summary([p for p, _, _ in found])
     return StationList(
         fuel=fuel,  # type: ignore[arg-type]
-        snapshot_at=snapshot_at(latest),
+        snapshot_at=snap.cut_time(latest),
         total_matches=len(found),
         cheapest=lo,
         average=avg,
@@ -179,7 +178,7 @@ def search_stations(
     lo, avg, hi = _summary([p for p, _ in rows if p is not None])
     return StationList(
         fuel=fuel,  # type: ignore[arg-type]
-        snapshot_at=snapshot_at(latest),
+        snapshot_at=snap.cut_time(latest),
         total_matches=len(rows),
         cheapest=lo,
         average=avg,
@@ -383,7 +382,7 @@ def market_snapshot(snap: Snapshot, scope: str, key: str | None, fuel: str | Non
             )
         )
     stats.sort(key=lambda s: (s.key, FUELS.index(s.fuel)))
-    return MarketSnapshot(snapshot_at=snapshot_at(target), stats=stats[:150])
+    return MarketSnapshot(snapshot_at=snap.cut_time(target), stats=stats[:150])
 
 
 def _live_market(snap: Snapshot, scope: str, key: str | None, fuels: list[str]) -> MarketSnapshot:
@@ -434,7 +433,7 @@ def _live_market(snap: Snapshot, scope: str, key: str | None, fuels: list[str]) 
                 cheapest_permit=priced[0][1].permit,
             )
         )
-    return MarketSnapshot(snapshot_at=snapshot_at(latest), stats=stats)
+    return MarketSnapshot(snapshot_at=snap.cut_time(latest), stats=stats)
 
 
 _SCOPES_HIST = {"national": "nacional", "region": "region", "state": "estado"}
@@ -598,4 +597,4 @@ def rank_municipalities(snap: Snapshot, state: str | None, fuel: str, order: str
         if len(v) >= min_stations
     ]
     ranks.sort(key=lambda r: r.average, reverse=(order == "most_expensive"))
-    return MunicipalityRanking(fuel=fuel, snapshot_at=snapshot_at(latest), state=st_name, municipalities=ranks[:limit])  # type: ignore[arg-type]
+    return MunicipalityRanking(fuel=fuel, snapshot_at=snap.cut_time(latest), state=st_name, municipalities=ranks[:limit])  # type: ignore[arg-type]
