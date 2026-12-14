@@ -341,6 +341,10 @@ ingesta va del endpoint de la CNE directo al CSV versionado.
 ├── historico.xlsx              Libro descargable del botón "Histórico"
 ├── clientes/<slug>/            Instancias por cliente, con su propio recorte de datos
 │
+│   ── Servidor MCP para Apify (no lo usa el tablero) ──
+├── apify-mcp/                  Actor de Apify en modo Standby: expone estos CSV como
+│                               herramientas MCP para agentes de IA. Ver apify-mcp/README.md
+│
 └── .github/
     └── workflows/
         └── actualizar-datos.yml  Corte diario 13:00 UTC (14:00 UTC los lunes)
@@ -357,6 +361,13 @@ ingesta va del endpoint de la CNE directo al CSV versionado.
 Todo vive en la raíz —`index.html` en el primer nivel, que es lo que GitHub Pages espera para
 servir desde `/ (root)`— salvo `.github/workflows/`, la única carpeta, y la impone GitHub para los
 flujos de Actions.
+
+**Excepción: `apify-mcp/`** (14 de diciembre de 2026). Es un Actor de Apify, no parte del sitio:
+lee los CSV publicados de `main` desde raw.githubusercontent.com (fallback, catálogo, DENUE,
+histórico, reporte de mercado, movimientos y conducta) y los sirve como servidor MCP con cobro
+por evento. El flujo diario no lo toca y el tablero no lo carga. **Si cambian las columnas de
+esos CSV, hay que actualizar `apify-mcp/src/scraper.py` en el mismo commit**, y correr
+`pytest` dentro de `apify-mcp/`.
 
 El tablero interpreta CSV y XML sin dependencias adicionales: el XML se lee con `DOMParser`,
 que ya trae el navegador. Las librerías van **embebidas dentro de `index.html`**, no por CDN ni
