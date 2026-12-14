@@ -54,7 +54,7 @@ error instead of running the query, so an autonomous agent can never overspend y
 The endpoint is Streamable HTTP. Authenticate with your Apify API token as a Bearer token.
 
 ```
-https://<username>--mexico-gas-prices-mcp.apify.actor/mcp
+https://mibaowlaw--mexico-gas-prices-mcp.apify.actor/mcp
 ```
 
 **Claude Desktop / Claude Code / Cursor** (`mcpServers` config):
@@ -64,7 +64,7 @@ https://<username>--mexico-gas-prices-mcp.apify.actor/mcp
   "mcpServers": {
     "mexico-gas-prices": {
       "type": "http",
-      "url": "https://<username>--mexico-gas-prices-mcp.apify.actor/mcp",
+      "url": "https://mibaowlaw--mexico-gas-prices-mcp.apify.actor/mcp",
       "headers": { "Authorization": "Bearer <YOUR_APIFY_TOKEN>" }
     }
   }
@@ -75,7 +75,7 @@ https://<username>--mexico-gas-prices-mcp.apify.actor/mcp
 
 ```bash
 claude mcp add --transport http mexico-gas-prices \
-  https://<username>--mexico-gas-prices-mcp.apify.actor/mcp \
+  https://mibaowlaw--mexico-gas-prices-mcp.apify.actor/mcp \
   --header "Authorization: Bearer $APIFY_TOKEN"
 ```
 
@@ -85,7 +85,7 @@ claude mcp add --transport http mexico-gas-prices \
 from fastmcp import Client
 from fastmcp.client.auth import BearerAuth
 
-async with Client("https://<username>--mexico-gas-prices-mcp.apify.actor/mcp", auth=BearerAuth(APIFY_TOKEN)) as c:
+async with Client("https://mibaowlaw--mexico-gas-prices-mcp.apify.actor/mcp", auth=BearerAuth(APIFY_TOKEN)) as c:
     r = await c.call_tool("find_cheapest_fuel_near", {"latitude": 20.6736, "longitude": -103.344, "fuel": "diesel"})
     print(r.structured_content)
 ```
