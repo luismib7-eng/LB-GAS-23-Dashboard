@@ -1,0 +1,17 @@
+{
+    "price-lookup": {
+        "eventTitle": "Price lookup (MCP tool call)",
+        "eventDescription": "One call to find_cheapest_fuel_near, search_gas_stations, get_market_snapshot or get_price_changes.",
+        "eventPriceUsd": 0.01
+    },
+    "market-insight": {
+        "eventTitle": "Market insight (MCP tool call)",
+        "eventDescription": "One call to get_station_report, get_price_trend, get_pricing_leaders or rank_municipalities.",
+        "eventPriceUsd": 0.03
+    },
+    "station-result": {
+        "eventTitle": "Station result (batch run)",
+        "eventDescription": "One gas station with its CNE prices pushed to the dataset in a normal (non-MCP) run.",
+        "eventPriceUsd": 0.002
+    }
+}

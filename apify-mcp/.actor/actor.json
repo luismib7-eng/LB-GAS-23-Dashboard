@@ -1,0 +1,22 @@
+{
+    "$schema": "https://apify.com/schemas/v1/actor.ide.json",
+    "actorSpecification": 1,
+    "name": "mexico-gas-prices-mcp",
+    "title": "Mexico Gas Prices MCP Server - CNE Gasolina & Diésel by Station",
+    "description": "MCP server for AI agents with official daily gasoline (Magna/regular, premium) and diesel prices for ~13,800 gas stations in Mexico (CNE, ex-CRE). Cheapest fuel near a point, station competitive reports, price trends since Aug 2026, price-move log, price leaders, city rankings. Pay per tool call.",
+    "version": "1.0",
+    "buildTag": "latest",
+    "usesStandbyMode": true,
+    "webServerMcpPath": "/mcp",
+    "minMemoryMbytes": 256,
+    "maxMemoryMbytes": 1024,
+    "meta": {
+        "generatedBy": "Claude Code with Claude Opus 5.5"
+    },
+    "input": "./input_schema.json",
+    "output": "./output_schema.json",
+    "storages": {
+        "dataset": "./dataset_schema.json"
+    },
+    "dockerfile": "../Dockerfile"
+}
