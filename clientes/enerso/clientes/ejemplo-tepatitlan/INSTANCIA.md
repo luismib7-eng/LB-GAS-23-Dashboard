@@ -7,7 +7,7 @@ Instancia generada con `preparar_cliente.py`.
 - Radio de competencia: 5.0 km
 - Tope de estaciones propias: 1
 - Alcance de datos: Jalisco
-- Generada: 2026-12-15
+- Generada: 2026-12-16
 
 Para actualizar los datos, vuelve a correr el generador sobre la carpeta
 nacional ya actualizada. La configuracion se inyecta dentro de `index.html`
