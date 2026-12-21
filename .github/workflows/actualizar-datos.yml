@@ -12,6 +12,15 @@ name: Actualizar precios de combustibles
     - cron: "0 13 * * *"
     # Lunes 14:00 UTC = 08:00 en el centro de Mexico (corte semanal)
     - cron: "0 14 * * 1"
+    # RESPALDO 22:00 UTC, el MISMO dia UTC: un solo intento diario no puede
+    # recuperar un dia que GitHub descarta cuando su cola esta saturada, que
+    # es lo que paso el 9 de diciembre de 2026 -el unico hueco en 117 fechas-
+    # y tambien por lo que el commit llega entre las 16:26 y las 19:37 y no a
+    # las 13:00. La corrida es idempotente: medido el 14 de diciembre sobre
+    # los archivos reales, una segunda corrida con la fecha ya cargada deja
+    # fallback.csv e historico.csv con el mismo SHA-256 y el paso de publicar
+    # sale sin commit cuando no hay diff.
+    - cron: "0 22 * * *"
 
 permissions:
   contents: write
