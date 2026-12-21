@@ -15128,3 +15128,126 @@ Fecha,Ambito,Clave,Producto,Promedio,Estaciones
 2026-12-20,region,Sureste,Diesel,27.4630,584
 2026-12-20,region,Sureste,Premium,28.5685,686
 2026-12-20,region,Sureste,Regular,24.4922,730
+2026-12-21,estado,Aguascalientes,Diesel,27.0051,160
+2026-12-21,estado,Aguascalientes,Premium,29.1430,205
+2026-12-21,estado,Aguascalientes,Regular,23.9497,207
+2026-12-21,estado,Baja California,Diesel,25.9484,367
+2026-12-21,estado,Baja California,Premium,28.2699,573
+2026-12-21,estado,Baja California,Regular,22.9464,600
+2026-12-21,estado,Baja California Sur,Diesel,27.6329,138
+2026-12-21,estado,Baja California Sur,Premium,29.6276,170
+2026-12-21,estado,Baja California Sur,Regular,24.4444,183
+2026-12-21,estado,Campeche,Diesel,27.0520,118
+2026-12-21,estado,Campeche,Premium,28.5166,116
+2026-12-21,estado,Campeche,Regular,24.0512,126
+2026-12-21,estado,Chiapas,Diesel,26.7164,307
+2026-12-21,estado,Chiapas,Premium,28.3723,343
+2026-12-21,estado,Chiapas,Regular,23.7382,355
+2026-12-21,estado,Chihuahua,Diesel,26.7837,392
+2026-12-21,estado,Chihuahua,Premium,27.0745,476
+2026-12-21,estado,Chihuahua,Regular,22.4730,597
+2026-12-21,estado,Ciudad de México,Diesel,26.9497,164
+2026-12-21,estado,Ciudad de México,Premium,28.7964,345
+2026-12-21,estado,Ciudad de México,Regular,23.8188,356
+2026-12-21,estado,Coahuila,Diesel,27.0271,292
+2026-12-21,estado,Coahuila,Premium,28.8116,474
+2026-12-21,estado,Coahuila,Regular,23.8791,487
+2026-12-21,estado,Colima,Diesel,26.9901,107
+2026-12-21,estado,Colima,Premium,28.8813,126
+2026-12-21,estado,Colima,Regular,23.8331,130
+2026-12-21,estado,Durango,Diesel,27.2268,189
+2026-12-21,estado,Durango,Premium,29.3609,197
+2026-12-21,estado,Durango,Regular,24.2142,225
+2026-12-21,estado,Guanajuato,Diesel,27.0205,605
+2026-12-21,estado,Guanajuato,Premium,29.1618,689
+2026-12-21,estado,Guanajuato,Regular,23.8792,719
+2026-12-21,estado,Guerrero,Diesel,27.0980,200
+2026-12-21,estado,Guerrero,Premium,29.1713,252
+2026-12-21,estado,Guerrero,Regular,23.8955,251
+2026-12-21,estado,Hidalgo,Diesel,27.0004,267
+2026-12-21,estado,Hidalgo,Premium,28.1096,286
+2026-12-21,estado,Hidalgo,Regular,23.7419,311
+2026-12-21,estado,Jalisco,Diesel,27.0918,775
+2026-12-21,estado,Jalisco,Premium,29.4458,942
+2026-12-21,estado,Jalisco,Regular,24.0042,980
+2026-12-21,estado,Michoacán,Diesel,26.9846,512
+2026-12-21,estado,Michoacán,Premium,29.0615,540
+2026-12-21,estado,Michoacán,Regular,24.0242,560
+2026-12-21,estado,Morelos,Diesel,26.9579,158
+2026-12-21,estado,Morelos,Premium,28.5148,188
+2026-12-21,estado,Morelos,Regular,23.7884,189
+2026-12-21,estado,México,Diesel,26.9719,993
+2026-12-21,estado,México,Premium,28.5413,1238
+2026-12-21,estado,México,Regular,23.7720,1262
+2026-12-21,estado,Nayarit,Diesel,27.2912,138
+2026-12-21,estado,Nayarit,Premium,29.5351,148
+2026-12-21,estado,Nayarit,Regular,24.1147,163
+2026-12-21,estado,Nuevo León,Diesel,27.0336,366
+2026-12-21,estado,Nuevo León,Premium,29.6024,709
+2026-12-21,estado,Nuevo León,Regular,24.1318,730
+2026-12-21,estado,Oaxaca,Diesel,27.4294,281
+2026-12-21,estado,Oaxaca,Premium,29.3039,280
+2026-12-21,estado,Oaxaca,Regular,24.0701,296
+2026-12-21,estado,Puebla,Diesel,26.9637,531
+2026-12-21,estado,Puebla,Premium,28.1231,591
+2026-12-21,estado,Puebla,Regular,23.7553,623
+2026-12-21,estado,Querétaro,Diesel,26.9052,316
+2026-12-21,estado,Querétaro,Premium,28.6924,369
+2026-12-21,estado,Querétaro,Regular,23.8305,372
+2026-12-21,estado,Quintana Roo,Diesel,28.1089,212
+2026-12-21,estado,Quintana Roo,Premium,29.1239,244
+2026-12-21,estado,Quintana Roo,Regular,25.1269,259
+2026-12-21,estado,San Luis Potosí,Diesel,27.1075,253
+2026-12-21,estado,San Luis Potosí,Premium,28.5264,278
+2026-12-21,estado,San Luis Potosí,Regular,24.0062,306
+2026-12-21,estado,Sinaloa,Diesel,27.0396,445
+2026-12-21,estado,Sinaloa,Premium,29.3234,527
+2026-12-21,estado,Sinaloa,Regular,24.0439,558
+2026-12-21,estado,Sonora,Diesel,26.9341,353
+2026-12-21,estado,Sonora,Premium,28.6277,512
+2026-12-21,estado,Sonora,Regular,23.2501,551
+2026-12-21,estado,Tabasco,Diesel,26.9808,192
+2026-12-21,estado,Tabasco,Premium,28.3416,234
+2026-12-21,estado,Tabasco,Regular,23.8247,240
+2026-12-21,estado,Tamaulipas,Diesel,26.3581,344
+2026-12-21,estado,Tamaulipas,Premium,26.1881,517
+2026-12-21,estado,Tamaulipas,Regular,21.8934,602
+2026-12-21,estado,Tlaxcala,Diesel,26.7257,129
+2026-12-21,estado,Tlaxcala,Premium,27.8393,127
+2026-12-21,estado,Tlaxcala,Regular,23.5450,139
+2026-12-21,estado,Veracruz,Diesel,26.9929,681
+2026-12-21,estado,Veracruz,Premium,28.1458,751
+2026-12-21,estado,Veracruz,Regular,23.8046,817
+2026-12-21,estado,Yucatán,Diesel,27.1160,254
+2026-12-21,estado,Yucatán,Premium,28.1713,326
+2026-12-21,estado,Yucatán,Regular,24.1777,345
+2026-12-21,estado,Zacatecas,Diesel,27.0570,216
+2026-12-21,estado,Zacatecas,Premium,28.8930,190
+2026-12-21,estado,Zacatecas,Regular,24.0029,229
+2026-12-21,nacional,MX,Diesel,26.9804,10472
+2026-12-21,nacional,MX,Premium,28.6349,12986
+2026-12-21,nacional,MX,Regular,23.7229,13791
+2026-12-21,region,Centro,Diesel,26.9502,2558
+2026-12-21,region,Centro,Premium,28.4392,3144
+2026-12-21,region,Centro,Regular,23.7690,3252
+2026-12-21,region,Golfo,Diesel,26.9903,873
+2026-12-21,region,Golfo,Premium,28.1923,985
+2026-12-21,region,Golfo,Regular,23.8091,1057
+2026-12-21,region,Noreste,Diesel,26.8618,1255
+2026-12-21,region,Noreste,Premium,28.3692,1978
+2026-12-21,region,Noreste,Regular,23.4217,2125
+2026-12-21,region,Noroeste,Diesel,26.8168,1441
+2026-12-21,region,Noroeste,Premium,28.8691,1930
+2026-12-21,region,Noroeste,Regular,23.5519,2055
+2026-12-21,region,Norte,Diesel,26.9279,581
+2026-12-21,region,Norte,Premium,27.7437,673
+2026-12-21,region,Norte,Regular,22.9496,822
+2026-12-21,region,Occidente,Diesel,27.0369,2375
+2026-12-21,region,Occidente,Premium,29.2075,2692
+2026-12-21,region,Occidente,Regular,23.9644,2825
+2026-12-21,region,Sur,Diesel,27.0675,788
+2026-12-21,region,Sur,Premium,28.9005,875
+2026-12-21,region,Sur,Regular,23.8909,902
+2026-12-21,region,Sureste,Diesel,27.4635,584
+2026-12-21,region,Sureste,Premium,28.5685,686
+2026-12-21,region,Sureste,Regular,24.4927,730
