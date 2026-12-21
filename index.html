@@ -1162,6 +1162,87 @@ main.wrap{padding-block:22px 40px}
 .vec__dato b{display:block;font-family:var(--font-mono);font-size:19px;font-variant-numeric:tabular-nums;line-height:1.25}
 .vec__dato span{display:block;font-size:11px;color:var(--muted);letter-spacing:.03em;text-transform:uppercase;margin-top:4px}
 .vec__dato--ref{background:var(--brand-tint);border-color:var(--brand)}
+/* Mapa de centavos del radio: un peldaño por precio exacto. */
+.cent{margin:18px 0 6px}
+.cent__head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.cent__title{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.cent__scale{font-size:11px;color:var(--muted)}
+.cent__strip{display:flex;align-items:flex-end;gap:4px;overflow-x:auto;padding:4px 2px 0;scrollbar-width:thin}
+.cent__step{flex:0 0 auto;min-width:52px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.cent__bar{width:100%;min-height:4px;border-radius:3px 3px 0 0;background:var(--line)}
+.cent__step--bajo .cent__bar{background:var(--regular)}
+.cent__step--alto .cent__bar{background:var(--premium)}
+.cent__step--mio .cent__bar{background:var(--brand);outline:2px solid var(--brand);outline-offset:1px}
+.cent__n{font-family:var(--font-mono);font-size:12px;font-variant-numeric:tabular-nums;line-height:1}
+.cent__p{font-family:var(--font-mono);font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cent__step--mio .cent__p,.cent__step--mio .cent__n{color:var(--brand);font-weight:700}
+.cent__lectura{font-size:13px;line-height:1.55;margin:12px 0 0}
+
+/* ──────────────────────────────────────────────────────────
+   HOJA DE IMPRESIÓN
+
+   Sin librería: @media print dentro del propio archivo, como quedó
+   decidido el 7 de diciembre de 2026. Una librería de PDF pesaría más que
+   el tablero entero y volvería a meter una dependencia de red en una PWA
+   que debe abrir como archivo estático.
+
+   DOS puntos de entrada y sólo dos: «Mis estaciones» (#minePanel) y
+   «Competidores directos» (#vecPanel). No hay un tercero: cada botón
+   imprime el panel desde el que se pulsó, con su encabezado y su pie.
+
+   LO QUE NO LLEVA, y es deliberado: margen, utilidad, litros, volumen,
+   proyección y cualquier forma de «podrías ahorrar». La hoja imprime
+   posiciones y centavos publicados, que es lo único que el padrón de la
+   CNE sostiene.
+   ────────────────────────────────────────────────────────── */
+.hoja{display:none}
+.print-btn{margin-left:auto}
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  html,body{background:#fff!important;color:#111!important}
+  /* Todo fuera, y después se vuelve a meter sólo la rama que se imprime. */
+  body[data-print] .topbar,
+  body[data-print] .footer,
+  body[data-print] .modal,
+  body[data-print] .sw-aviso,
+  body[data-print] .tooltip,
+  body[data-print] .consent{display:none!important}
+  body[data-print] .wrap>*{display:none!important}
+  body[data-print="vec"] #vecPanel,
+  body[data-print="mine"] #minePanel{display:block!important}
+  body[data-print] .hoja{display:block!important}
+  /* Los controles no se imprimen: en papel no se hace clic. */
+  body[data-print] .vec__controls,
+  body[data-print] .sim__chevron,
+  body[data-print] .print-btn,
+  body[data-print] #vecPanel>summary .panel__sub{display:none!important}
+  body[data-print] details{display:block!important}
+  body[data-print] details>summary{list-style:none}
+  body[data-print] .panel{border:0!important;box-shadow:none!important;padding:0!important;background:#fff!important}
+  body[data-print] .vec__dato,body[data-print] .cent__step{break-inside:avoid}
+  body[data-print] .tablebox{overflow:visible!important;max-height:none!important}
+  body[data-print] table{width:100%;border-collapse:collapse;font-size:9.5pt}
+  body[data-print] th{border-top:1.6pt solid #1E3A5F;border-bottom:.6pt solid #99a;text-align:left;padding:4pt 3pt}
+  body[data-print] td{border-bottom:.4pt solid #ddd;padding:3.5pt 3pt}
+  body[data-print] tr{break-inside:avoid}
+  body[data-print] .badge{border:.5pt solid #999!important;background:none!important;color:#111!important}
+  /* La tabla del radio puede traer 75 renglones y llenar cinco hojas. En papel
+     se imprimen la referencia y los 20 primeros del orden elegido; el total y
+     el recorte se DECLARAN en el pie, y el CSV sigue trayendo todos. Un piso
+     silencioso es tan malo como el ruido que quita (P4). */
+  body[data-print="vec"] #vecTabla tbody tr:nth-child(n+22){display:none!important}
+  /* En pantalla la tira de centavos se desplaza en horizontal; en papel no hay
+     a dónde desplazarse, y un contenedor más ancho que la hoja la pagina a lo
+     ancho. En impresión envuelve. */
+  body[data-print] .cent__strip{flex-wrap:wrap;overflow:visible!important;gap:3px 2px}
+  body[data-print] .cent__step{min-width:46px}
+  body[data-print] .wrap{max-width:none!important;padding:0!important;margin:0!important;gap:0!important}
+  body[data-print] .vec__body{padding:0!important}
+  .hoja__enc{border-bottom:2pt solid #1E3A5F;padding-bottom:6pt;margin-bottom:12pt}
+  .hoja__marca{font-size:13pt;font-weight:700;color:#1E3A5F;letter-spacing:.02em}
+  .hoja__meta{font-size:9pt;color:#444;margin-top:3pt;line-height:1.5}
+  .hoja__pie{border-top:.8pt solid #1E3A5F;margin-top:14pt;padding-top:6pt;font-size:8pt;color:#444;line-height:1.5}
+}
 .vec__lectura{margin:0 0 16px;font-size:13.5px;line-height:1.6;color:var(--text)}
 .vec__nota{margin:12px 0 0;font-size:12px;color:var(--muted);line-height:1.6}
 .vec__empty{margin:0;font-size:13.5px;color:var(--muted);line-height:1.6}
@@ -1745,6 +1826,13 @@ html[data-theme="dark"] .din__titulo{color:#8FB6E8}
   <p class="wrap controls__resumen" id="filtersSummary"></p>
 </header>
 
+<div class="hoja" id="hojaEnc" aria-hidden="true">
+  <div class="hoja__enc">
+    <div class="hoja__marca">LB GAS 23 · SERVICIO BAUTISTA</div>
+    <div class="hoja__meta" id="hojaMeta"></div>
+  </div>
+</div>
+
 <main class="wrap">
 
   <!-- ══════════════ BRIEFING EJECUTIVO ══════════════ -->
@@ -1855,6 +1943,7 @@ html[data-theme="dark"] .din__titulo{color:#8FB6E8}
     <div class="panel__head">
       <h2 class="panel__title">Mis estaciones monitoreadas</h2>
       <p class="panel__sub" id="mineSub">Precio, diferencial y lugar dentro de su radio de competencia.</p>
+      <button class="btn btn--ghost print-btn" type="button" id="mineImprimir">Imprimir / Guardar como PDF</button>
     </div>
     <div class="tablebox">
       <table class="table" id="mineTable">
@@ -1952,6 +2041,7 @@ html[data-theme="dark"] .din__titulo{color:#8FB6E8}
             <button class="btn btn--ghost" type="button" data-vec-orden="distancia">Distancia</button>
             <button class="btn btn--ghost" type="button" data-vec-orden="precio">Precio</button>
             <button class="btn btn--ghost" type="button" id="vecCsv">Descargar CSV</button>
+            <button class="btn btn--ghost print-btn" type="button" id="vecImprimir">Imprimir / Guardar como PDF</button>
           </div>
         </div>
       </div>
@@ -2173,6 +2263,10 @@ html[data-theme="dark"] .din__titulo{color:#8FB6E8}
 </main>
 
 <!-- ══════════════ PIE INSTITUCIONAL ══════════════ -->
+<div class="hoja" id="hojaPie" aria-hidden="true">
+  <p class="hoja__pie" id="hojaPieTexto"></p>
+</div>
+
 <footer class="footer">
   <div class="wrap footer__inner">
     <p class="footer__source" id="footerMethod"></p>
@@ -3290,6 +3384,122 @@ window.APP_CONFIG = {
     return lista;
   }
 
+  /* ---------------------------------------------------------
+     ARRANQUE EN DOS TIEMPOS
+
+     Medido el 21 de diciembre de 2026 sobre el corte del 20: el navegador
+     tarda 7.4 s desde la navegación hasta que el Explorador muestra un
+     número, con el evento `load` en 1.0 s. Casi todo el costo está en
+     parsear y normalizar los 96,890 registros de `fallback.csv`, y la vista
+     de omisión sólo necesita UNO de los siete cortes — 13,846 filas, el
+     14.3% de los bytes.
+
+     Así que se parte el texto: primero el último corte, se pinta, y los seis
+     anteriores se parsean después, fuera del camino crítico. Cuando
+     terminan, se rehacen los controles y se vuelve a pintar.
+
+     REGLA 1.5 APLICADA AL PROPIO ARCHIVO. La partición es por líneas y se
+     apoya en tres supuestos que PUEDEN dejar de ser ciertos si la CNE o el
+     ETL cambian: que `Fecha` es la primera columna, que el archivo viene en
+     orden ascendente de fecha, y que ninguna celda contiene un salto de
+     línea entrecomillado. Los tres se comprueban aquí mismo sobre el texto
+     recibido; si alguno falla, `partirUltimoCorte` devuelve null y la carga
+     sigue por el camino de siempre, entera. Una optimización nunca puede
+     cambiar qué datos se muestran: a lo más, cuándo.
+
+     Verificado contra el corte del 20 de diciembre: 96,890 líneas de datos,
+     0 que no empiecen con una fecha, orden ascendente, y el último corte
+     contiguo al final del archivo.
+     --------------------------------------------------------- */
+
+  var FECHA_INICIO = /^\d{4}-\d{2}-\d{2},/;
+
+  function partirUltimoCorte(texto) {
+    var t = String(texto || "").replace(/^\uFEFF/, "");
+    if (t.charAt(0) === "<") return null;                 // es XML, no este camino
+    var nl = t.indexOf("\n");
+    if (nl < 0) return null;
+    var cabeza = t.slice(0, nl).replace(/\r$/, "");
+    /* La primera columna TIENE que ser Fecha: si no, el corte no se puede
+       reconocer por el prefijo de la línea. */
+    if (cabeza.split(",")[0].trim().toLowerCase() !== "fecha") return null;
+
+    var lineas = t.slice(nl + 1).split("\n");
+    while (lineas.length && !lineas[lineas.length - 1].trim()) lineas.pop();
+    if (lineas.length < 2000) return null;                // no vale la pena partir
+
+    /* Ninguna celda con salto de línea entrecomillado, y orden ascendente:
+       las dos cosas se comprueban en un solo recorrido. Si una falla, se
+       devuelve null y nadie se entera salvo el reloj. */
+    var prev = "";
+    for (var i = 0; i < lineas.length; i++) {
+      var l = lineas[i];
+      if (!l) { if (i === lineas.length - 1) continue; return null; }
+      if (!FECHA_INICIO.test(l)) return null;
+      var f = l.slice(0, 10);
+      if (f < prev) return null;
+      prev = f;
+    }
+
+    var ultima = prev;
+    var corte = lineas.length;
+    while (corte > 0 && lineas[corte - 1].slice(0, 10) === ultima) corte--;
+    if (corte === 0) return null;                         // un solo corte: nada que diferir
+
+    return {
+      cabeza: cabeza,
+      ultimo: cabeza + "\n" + lineas.slice(corte).join("\n"),
+      resto: cabeza + "\n" + lineas.slice(0, corte).join("\n"),
+      fecha: ultima,
+      filasUltimo: lineas.length - corte,
+      filasResto: corte
+    };
+  }
+
+  /* Trabajo diferido del segundo tiempo. null cuando no hay nada pendiente. */
+  var segundoTiempo = null;
+  /* Mientras vale true, el padrón cargado es SÓLO el último corte. Todo panel
+     que dependa de varios cortes tiene que decir «cargando», nunca mostrar su
+     estado vacío: un panel que explica una ausencia de datos cuando lo que
+     pasa es que todavía no llegan es un cero que se lee como dato. */
+  var cargaParcial = false;
+
+  function programarSegundoTiempo() {
+    var trabajo = segundoTiempo;
+    segundoTiempo = null;
+    if (!trabajo) { cargaParcial = false; return; }
+
+    var terminar = function () {
+      cargaParcial = false;
+      buildControls();
+      render();
+    };
+
+    var correr = function () {
+      var extra;
+      try {
+        extra = parseSource(trabajo.texto, trabajo.kind);
+      } catch (e) { extra = null; }
+      if (!extra || !extra.length) { terminar(); return; }
+      try {
+        applyCatalog(extra, trabajo.catalogo);
+        applyDenue(extra);
+      } catch (e) {}
+      /* `fallback.csv` viene en orden ASCENDENTE de fecha y hay código que
+         lee la primera fila de una lista como la más vieja (error 28). El
+         resto va ANTES del último corte para no alterar ese orden. */
+      state.rows = extra.concat(state.rows);
+      refrescarPropias();
+      terminar();
+    };
+
+    /* Fuera del camino crítico: el primer pintado ya ocurrió y esto no debe
+       competir con él. requestIdleCallback con tope, para que tampoco se
+       quede esperando un hueco que no llega. */
+    if (window.requestIdleCallback) window.requestIdleCallback(correr, { timeout: 3000 });
+    else setTimeout(correr, 250);
+  }
+
   function parseSource(text, kind) {
     var looksXml = text.replace(/^\uFEFF/, "").trim().charAt(0) === "<";
     if (kind === "xml" || looksXml) return parseXmlPrecios(text);
@@ -3340,10 +3550,24 @@ window.APP_CONFIG = {
     var denue = denUrl ? fetchText(denUrl).then(buildDenueSafe, function () { return null; })
                        : Promise.resolve(null);
 
+    /* EL PADRÓN ARRANCA YA, NO DESPUÉS.
+       `fallback.csv` pesa 10.3 MB y es el camino crítico entero; el catálogo,
+       el DENUE y la conducta suman otros 3.3 MB. Estaban encadenados: el
+       Promise.all de los tres se resolvía ANTES de pedir el padrón, así que
+       su descarga no empezaba hasta que los tres habían bajado Y parseado.
+       Medido el 21 de diciembre de 2026, el padrón salía a pedirse ~1.4 s
+       después de abrir. Ahora las cuatro descargas corren juntas y el
+       Promise.all sólo sincroniza el momento de cruzarlas. */
+    var adelantado = fuentes.length ? fetchText(fuentes[0].url) : null;
+    /* Sin este catch, un fallo de la fuente primaria dispara un rechazo sin
+       manejar antes de que `intentar` llegue a consumirlo. No se traga el
+       error: `intentar` sigue viendo el mismo rechazo y degrada al respaldo. */
+    if (adelantado) adelantado.catch(function () {});
+
     sirvioCache = false;
     Promise.all([catalogo, denue, conducta])
       .then(function (par) { denueIdx = par[1]; conductaIdx = par[2]; return par[0]; })
-      .then(function (cat) { return intentar(fuentes, 0, cat, []); })
+      .then(function (cat) { return intentar(fuentes, 0, cat, [], adelantado); })
       .then(function (res) {
         quality = res.quality;
         state.rows = res.rows;
@@ -3351,8 +3575,10 @@ window.APP_CONFIG = {
         state.updatedAt = new Date();
         state.origin = res.src.origin;
         saveCache(res.rows);
+        cargaParcial = !!res.parcial;
         buildControls();
         render();
+        if (res.parcial) programarSegundoTiempo();
         if (sirvioCache) {
           state.origin = res.src.origin + " (copia sin conexión)";
           setStatus("fallback", "Sin conexión · copia guardada", fmtDateTime(state.updatedAt));
@@ -3388,23 +3614,36 @@ window.APP_CONFIG = {
   }
 
   /* Recorre las fuentes en orden y se queda con la primera utilizable. */
-  function intentar(fuentes, i, catalogo, fallos) {
+  function intentar(fuentes, i, catalogo, fallos, adelantado) {
     if (i >= fuentes.length) {
       throw new Error(fallos.join(" | ") || "Ninguna fuente respondió.");
     }
     var src = fuentes[i];
-    return fetchText(src.url)
+    /* `adelantado` es la descarga del padrón que ya arrancó en paralelo con
+       el catálogo. Se reutiliza su promesa: volver a pedir el archivo sería
+       bajar 10 MB dos veces. */
+    return ((i === 0 && adelantado) ? adelantado : fetchText(src.url))
       .then(function (text) {
         quality = { duplicados: 0, fueraRango: 0, catalogo: 0 };
-        var rows = parseSource(text, src.kind);
-        if (!rows.length) throw new Error("Sin estaciones con precio.");
+        /* Primer tiempo: sólo el corte más reciente, si el archivo se deja
+           partir con certeza. Si no, se parsea entero como siempre. */
+        var par = src.kind === "xml" ? null : partirUltimoCorte(text);
+        var rows = parseSource(par ? par.ultimo : text, src.kind);
+        if (!rows.length) {
+          /* Que el recorte salga vacío no significa que el archivo lo esté:
+             antes de declarar el error hay que intentarlo entero. */
+          if (par) { par = null; rows = parseSource(text, src.kind); }
+          if (!rows.length) throw new Error("Sin estaciones con precio.");
+        }
         applyCatalog(rows, catalogo);
         applyDenue(rows);
-        return { rows: rows, src: src, quality: quality };
+        segundoTiempo = par ? { texto: par.resto, kind: src.kind, catalogo: catalogo,
+                                filas: par.filasResto } : null;
+        return { rows: rows, src: src, quality: quality, parcial: !!par };
       })
       .catch(function (e) {
         fallos.push(src.url + ": " + e.message);
-        return intentar(fuentes, i + 1, catalogo, fallos);
+        return intentar(fuentes, i + 1, catalogo, fallos, null);
       });
   }
 
@@ -3741,6 +3980,15 @@ window.APP_CONFIG = {
     state.period = (keepPeriod && ps.indexOf(keepPeriod) > -1) ? keepPeriod : (ps.length ? ps[0] : "");
     sel.value = state.period;
     sel.disabled = ps.length < 2;
+    /* Arranque en dos tiempos: mientras llegan los cortes anteriores el
+       selector dice que faltan, en vez de parecer un padrón de un solo día. */
+    if (cargaParcial) {
+      var cargando = new Option("Cortes anteriores (cargando…)", "");
+      cargando.disabled = true;
+      sel.appendChild(cargando);
+      sel.disabled = false;
+      sel.value = state.period;
+    }
 
     state.dimension = detectDimension();
     buildGeoSelects();
@@ -4072,6 +4320,54 @@ window.APP_CONFIG = {
     return out;
   }
 
+  /* ---------------------------------------------------------
+     EL VECINO MÁS CERCANO, AUNQUE ESTÉ FUERA DEL RADIO
+
+     Medido contra el corte del 20 de diciembre de 2026: 1,198 de las 13,777
+     estaciones con Regular y coordenada (8.7%) no tienen un solo competidor
+     dentro de 5 km; en diésel son 1,208 de 10,463 (11.6%). Jalisco aporta
+     unas 100. Hasta hoy el tablero las trataba como un caso degradado del
+     que no tenía nada que decir, y para el dueño es al revés: ser el único
+     en 5 km es la mejor noticia de su semana, y saber a qué distancia está
+     el siguiente es lo que le dice cuánta holgura tiene.
+
+     Se amplía la búsqueda por anillos de celdas hasta un tope. No inventa
+     nada: devuelve una estación real del padrón con su distancia Haversine.
+     --------------------------------------------------------- */
+  function vecinoMasCercano(r, prod, topeKm) {
+    if (!rejilla || r.lat === null || r.lon === null) return null;
+    var tope = topeKm || 60;
+    var ci = Math.floor(r.lat / rejilla.paso), cj = Math.floor(r.lon / rejilla.paso);
+    var kmPorCelda = rejilla.paso * 111.320 * Math.cos(r.lat * Math.PI / 180);
+    var mejor = null;
+    /* Anillos crecientes. Se sigue un anillo más allá del primer hallazgo:
+       una celda vecina puede contener algo más cerca que la esquina de la
+       celda donde se encontró. */
+    var anillosExtra = -1;
+    for (var paso = 1; paso <= 40; paso++) {
+      var dj = kmPorCelda > 0.001 ? Math.max(paso, Math.ceil(paso * rejilla.paso * 110.574 / kmPorCelda)) : paso;
+      for (var i = ci - paso; i <= ci + paso; i++) {
+        for (var j = cj - dj; j <= cj + dj; j++) {
+          /* Sólo el borde del anillo: el interior ya se revisó. */
+          if (paso > 1 && Math.abs(i - ci) < paso && Math.abs(j - cj) < dj) continue;
+          var lista = rejilla.celdas[i + ":" + j];
+          if (!lista) continue;
+          for (var k = 0; k < lista.length; k++) {
+            var x = lista[k];
+            if (x[prod] === null) continue;
+            if (permitKey(x.permiso) === permitKey(r.permiso)) continue;
+            var d = distanciaKm(r, x);
+            if (d > tope) continue;
+            if (!mejor || d < mejor.km) mejor = { row: x, km: d, precio: x[prod] };
+          }
+        }
+      }
+      if (mejor) { anillosExtra++; if (anillosExtra >= 1) break; }
+      if (paso * rejilla.paso * 110.574 > tope) break;
+    }
+    return mejor;
+  }
+
   var mercadoFirma = "", mercadoBase = [];
 
   function computeMercado() {
@@ -4210,15 +4506,21 @@ window.APP_CONFIG = {
     var b = bandaLocal(r, prod);
     if (!b) return null;
     var p = r[prod];
-    if (p <= b.p25) return { clase: "justo", texto: "Precio justo", alcance: b.alcance,
+    /* `n` viaja con la clasificación: es el tamaño de la muestra sobre la que
+       se calcularon los percentiles, y hasta hoy vivía sólo en el tooltip.
+       En celular no hay hover. Después del error 29 esto dejó de ser
+       cosmético: la muestra es lo que habría hecho visible que la insignia
+       venía del vecindario de otra estación. */
+    if (p <= b.p25) return { clase: "justo", texto: "Precio justo", alcance: b.alcance, n: b.n,
       detalle: "Dentro del 25% más económico de " + b.etiqueta + " (" + b.n + " estaciones)." };
-    if (p >= b.p90) return { clase: "riesgo", texto: "Riesgo de exhibición", alcance: b.alcance,
-      detalle: "Dentro del 10% más caro de " + b.etiqueta + ". Es el rango que suele señalarse " +
-               "en los comparativos públicos de precios." };
-    if (p >= b.p75) return { clase: "alto", texto: "Cuartil alto", alcance: b.alcance,
-      detalle: "Por encima del 75% de las estaciones de " + b.etiqueta + "." };
-    return { clase: "banda", texto: "En banda", alcance: b.alcance,
-      detalle: "Entre el percentil 25 y 75 de " + b.etiqueta + ": la zona media del mercado." };
+    if (p >= b.p90) return { clase: "riesgo", texto: "Riesgo de exhibición", alcance: b.alcance, n: b.n,
+      detalle: "Dentro del 10% más caro de " + b.etiqueta + " (" + b.n + " estaciones). Es el rango " +
+               "que suele señalarse en los comparativos públicos de precios." };
+    if (p >= b.p75) return { clase: "alto", texto: "Cuartil alto", alcance: b.alcance, n: b.n,
+      detalle: "Por encima del 75% de las estaciones de " + b.etiqueta + " (" + b.n + " estaciones)." };
+    return { clase: "banda", texto: "En banda", alcance: b.alcance, n: b.n,
+      detalle: "Entre el percentil 25 y 75 de " + b.etiqueta + " (" + b.n + " estaciones): la zona " +
+               "media del mercado." };
   }
 
   function spreadDe(r, prod) {
@@ -4786,9 +5088,38 @@ window.APP_CONFIG = {
       return;
     }
     el.hidden = true;
+    /* EL EJE ES CATEGÓRICO: una etiqueta por fecha PRESENTE. Una fecha que no
+       existe en la serie no deja hueco, se omite, y el 8 y el 10 de diciembre
+       quedan pegados y equidistantes como si fueran días seguidos. Ningún
+       punto miente; la continuidad sí. Es la misma familia del error 32 —lo
+       que el tablero DICE— y de la regla del piso declarado: un recorte
+       silencioso es tan malo como el ruido que quita.
+       Se cuentan los días de calendario que faltan entre el primero y el
+       último, y se declaran con sus fechas cuando son pocas. */
+    var faltan = [];
+    if (usarHist) {
+      for (var iq = 1; iq < etiquetas.length; iq++) {
+        var salto = diasEntreCortes(etiquetas[iq - 1], etiquetas[iq]);
+        if (salto === null || salto <= 1) continue;
+        var cursor = new Date(etiquetas[iq - 1] + "T12:00:00");
+        for (var k = 1; k < salto; k++) {
+          cursor.setDate(cursor.getDate() + 1);
+          faltan.push(cursor.getFullYear() + "-" +
+            ("0" + (cursor.getMonth() + 1)).slice(-2) + "-" +
+            ("0" + cursor.getDate()).slice(-2));
+        }
+      }
+    }
     if (sub) {
       sub.textContent = usarHist
-        ? "Promedios diarios de historico.csv · ámbito " + hist.etiqueta + " · " + etiquetas.length + " cortes."
+        ? "Promedios diarios de historico.csv · ámbito " + hist.etiqueta + " · " +
+          etiquetas.length + " cortes" +
+          (faltan.length
+            ? " · " + faltan.length + " día" + (faltan.length === 1 ? "" : "s") +
+              " sin publicación" +
+              (faltan.length <= 4 ? " (" + faltan.map(fmtPeriod).join(", ") + ")" : "") +
+              ", que el eje no separa"
+            : " seguidos, sin huecos") + "."
         : "Promedio de cada producto en los periodos cargados en el padrón.";
     }
 
@@ -5134,6 +5465,10 @@ window.APP_CONFIG = {
        fue así, el sufijo lo dice en la etiqueta misma. */
     var suf = (c.alcance && c.alcance !== "radio")
       ? ' <span class="badge__ambito">· ' + esc(c.alcance) + "</span>" : "";
+    /* La muestra, en la etiqueta y no sólo en el tooltip. Una clasificación
+       por percentiles sobre 9 estaciones y otra sobre 180 no se leen igual, y
+       hasta hoy se veían idénticas. */
+    if (c.n) suf += ' <span class="badge__ambito">· n=' + c.n + "</span>";
     return marca + ' <span class="badge badge--' + c.clase + '" data-tip ' +
       'data-tip-title="' + esc(c.texto) + '" data-tip-body="' + esc(c.detalle) +
       ' Clasificación por percentil de precio en el mercado local; no es el cálculo de margen de Profeco.">' +
@@ -5817,7 +6152,8 @@ window.APP_CONFIG = {
     destroy("dinamica");
     renderPatronSemanal();
     var cortesEl = $("dinCortes");
-    if (cortesEl) cortesEl.textContent = periods().length + " cortes del padrón";
+    if (cortesEl) cortesEl.textContent = periods().length + " cortes del padrón" +
+      (cargaParcial ? " · cargando los anteriores" : "");
     var kpis = $("dinKpis"), cuerpo = $("dinBody"), vacio = $("emptyDinamica");
     if (!kpis) return;
 
@@ -5826,9 +6162,12 @@ window.APP_CONFIG = {
       kpis.innerHTML = "";
       cuerpo.innerHTML = "";
       vacio.hidden = false;
-      vacio.textContent = "No hay dos cortes consecutivos cargados en el padrón, así que no se " +
-        "puede medir conducta diaria. Un par de cortes separado por un hueco mide el acumulado " +
-        "del hueco, no el movimiento de un día, y por eso se descarta.";
+      vacio.textContent = cargaParcial
+        ? "Cargando los cortes anteriores del padrón. La conducta diaria necesita al menos dos " +
+          "cortes consecutivos y aparece sola en cuanto terminen de leerse."
+        : "No hay dos cortes consecutivos cargados en el padrón, así que no se " +
+          "puede medir conducta diaria. Un par de cortes separado por un hueco mide el acumulado " +
+          "del hueco, no el movimiento de un día, y por eso se descarta.";
       return;
     }
     vacio.hidden = true;
@@ -6188,7 +6527,13 @@ window.APP_CONFIG = {
        lista las estaciones que hay ahi. La posicion sigue siendo la oficial
        y ninguna estacion queda escondida.
        Ojo: el contador de `#mapSub` sigue contando ESTACIONES, no
-       marcadores, que es lo que el usuario espera leer. */
+       marcadores, que es lo que el usuario espera leer.
+       NO SE ESCRIBE AQUI CUANTAS SON. El 21 de diciembre de 2026 este
+       comentario decia "hoy son 4 coordenadas y 8 estaciones" y el padron
+       del dia traia 3 y 6: una cifra fija dentro de un comentario envejece
+       sin que nadie la vuelva a mirar, y es la regla 1.6 aplicada al propio
+       codigo. El conteo vive en el bloque FUNCIONAL de auditoria.py, que lo
+       recalcula cada semana y censa los marcadores. */
     var porCoord = {};
     visibles.forEach(function (r) {
       if (r._own) return;
@@ -6919,10 +7264,47 @@ window.APP_CONFIG = {
     var lista = v.lista, n = lista.length;
 
     if (!n) {
-      resumen.innerHTML = '<p class="vec__empty"><b>' + esc(v.ref.estacion || v.ref.permiso) +
-        "</b> no tiene ninguna otra estación que reporte " + esc(etiqueta) + " dentro de " + radio +
-        " km. Opera sin competencia directa medible en ese radio: su referencia de precio es el " +
-        "municipio, no el vecindario.</p>";
+      /* NO es un hueco de datos: es un hecho comercial, y de los buenos.
+         En vez de explicar lo que falta, se dice a qué distancia está el
+         siguiente competidor real y qué publica. */
+      var sig = vecinoMasCercano(v.ref, v.prod, 60);
+      var ref2 = referenciaLocal(v.ref, v.prod);
+      resumen.innerHTML =
+        '<div class="vec__resumen">' +
+          '<div class="vec__dato vec__dato--ref"><b>' + money(v.ref[v.prod]) + "</b><span>Tu precio</span></div>" +
+          '<div class="vec__dato"><b>0</b><span>Competidores en ' + radio + " km</span></div>" +
+          (sig ? '<div class="vec__dato"><b>' + sig.km.toFixed(1) +
+                 " km</b><span>Al competidor más cercano</span></div>" +
+                 '<div class="vec__dato"><b>' + money(sig.precio) + "</b><span>Precio de ese competidor</span></div>" +
+                 '<div class="vec__dato"><b>' + (v.ref[v.prod] - sig.precio >= 0 ? "+" : "") +
+                 money(v.ref[v.prod] - sig.precio) + "</b><span>Tu diferencia contra él</span></div>"
+               : "") +
+        "</div>" +
+        '<p class="vec__lectura"><b>' + esc(v.ref.estacion || v.ref.permiso) +
+        "</b> es la única estación que reporta " + esc(etiqueta) + " dentro de " + radio +
+        " km. Eso no es un dato que falte: es la posición de mercado más fuerte que mide este " +
+        "tablero, porque ningún automovilista compara precios a esa distancia." +
+        (sig
+          ? " El competidor más cercano que reporta " + esc(etiqueta) + " es <b>" +
+            esc(sig.row.estacion || sig.row.permiso) + "</b>, a <b>" + sig.km.toFixed(1) +
+            " km</b>" + (sig.row.municipio ? " (" + esc(sig.row.municipio) + ")" : "") +
+            ", con " + money(sig.precio) + ": " +
+            (Math.abs(v.ref[v.prod] - sig.precio) < 0.005
+              ? "publicas exactamente su mismo precio."
+              : "publicas <b>" + money(Math.abs(v.ref[v.prod] - sig.precio)) + "</b> " +
+                (v.ref[v.prod] > sig.precio ? "por encima" : "por debajo") + " de él.")
+          : " No se encontró otra estación que reporte " + esc(etiqueta) +
+            " en 60 km a la redonda.") +
+        "</p>" +
+        '<p class="vec__lectura" style="color:var(--muted);font-size:11.5px">' +
+          "Sin vecinos en el radio, la clasificación por percentiles del tablero se calcula sobre " +
+          (ref2 && ref2.alcance === "municipio" ? "el municipio de " + esc(ref2.etiqueta)
+            : ref2 && ref2.alcance === "estado" ? esc(ref2.etiqueta)
+            : ref2 && ref2.alcance === "nacional" ? "el padrón nacional"
+            : "un ámbito más amplio") +
+          ", no sobre tu vecindario, y así se declara en la insignia. La distancia es geodésica " +
+          "(Haversine) sobre las coordenadas del catálogo de la CNE; no mide recorrido por carretera." +
+        "</p>";
       if (caja) caja.hidden = true;
       if (nota) nota.textContent = "";
       return;
@@ -6964,6 +7346,126 @@ window.APP_CONFIG = {
       else if (t.orden < miTam.orden) menores++;
     });
 
+    /* ---------------------------------------------------------
+       MAPA DE CENTAVOS DEL RADIO
+
+       El promedio del radio esconde la forma del mercado. Medido contra el
+       corte del 20 de diciembre de 2026, el 41.6% del padrón nacional
+       publica Regular en $23.99 exacto y el 43.8% publica diésel en $27.00:
+       no es una distribución, es un peldaño. Con un promedio no se puede
+       responder la única pregunta que importa al fijar precio —«si bajo diez
+       centavos, ¿a quién le paso por abajo y con quién me emparejo?»— porque
+       bajar $0.10 desde $24.09 no mueve a nadie de lugar y un centavo más
+       cruza media plaza.
+
+       Esto cuenta COMPETIDORES por precio exacto. No estima volumen, no
+       proyecta ingreso y no recomienda un precio: dice cuántos hay en cada
+       peldaño y cuántos quedarían por debajo. La decisión sigue siendo del
+       dueño, que es el único que conoce su costo.
+       --------------------------------------------------------- */
+    var mio = v.ref[v.prod];
+    var peldanos = (function () {
+      var acum = {};
+      lista.forEach(function (x) {
+        var k = x.precio.toFixed(2);
+        acum[k] = (acum[k] || 0) + 1;
+      });
+      if (acum[mio.toFixed(2)] === undefined) acum[mio.toFixed(2)] = 0;   // mi peldaño siempre existe
+      return Object.keys(acum).sort(function (a, b) { return Number(a) - Number(b); })
+        .map(function (k) { return { precio: Number(k), n: acum[k] }; });
+    })();
+    var topePeldano = peldanos.reduce(function (m, p) { return Math.max(m, p.n); }, 0) || 1;
+
+    /* El peldaño poblado inmediatamente por debajo del mío: es el que se
+       cruza con el ajuste más pequeño. Si no hay ninguno, soy el más bajo. */
+    var abajo = null;
+    for (var ip = peldanos.length - 1; ip >= 0; ip--) {
+      if (peldanos[ip].n > 0 && peldanos[ip].precio < mio - 0.0001) { abajo = peldanos[ip]; break; }
+    }
+    var empatados = 0;
+    peldanos.forEach(function (p) {
+      if (Math.abs(p.precio - mio) < 0.0001) empatados = p.n;
+    });
+
+    var centHtml =
+      '<div class="cent">' +
+        '<div class="cent__head">' +
+          '<span class="cent__title">Mapa de centavos del radio</span>' +
+          '<span class="cent__scale">Competidores por precio exacto · ' + radio +
+            " km · " + esc(etiqueta) + "</span>" +
+        "</div>" +
+        '<div class="cent__strip">' +
+        peldanos.map(function (p) {
+          var esMio = Math.abs(p.precio - mio) < 0.0001;
+          var clase = esMio ? "cent__step cent__step--mio"
+                    : p.precio < mio ? "cent__step cent__step--bajo"
+                    : "cent__step cent__step--alto";
+          var alto = 6 + Math.round(42 * (p.n / topePeldano));
+          return '<div class="' + clase + '" data-tip-title="' + esc(money(p.precio)) + '"' +
+                 ' data-tip-body="' + (esMio
+                    ? (p.n ? p.n + " competidor" + (p.n === 1 ? "" : "es") + " a tu mismo precio" : "Tu precio; ningún competidor aquí")
+                    : p.n + " competidor" + (p.n === 1 ? "" : "es")) + '">' +
+                 '<span class="cent__n">' + (esMio && !p.n ? "tú" : p.n) + "</span>" +
+                 '<span class="cent__bar" style="height:' + alto + 'px"></span>' +
+                 '<span class="cent__p">' + (esMio ? "TÚ " : "") + p.precio.toFixed(2) + "</span>" +
+                 "</div>";
+        }).join("") +
+        "</div>" +
+        '<p class="cent__lectura">' +
+          "El radio se reparte en <b>" + peldanos.length + "</b> precio" +
+          (peldanos.length === 1 ? "" : "s") + " distinto" + (peldanos.length === 1 ? "" : "s") + ". " +
+          (empatados
+            ? "Compartes precio exacto con <b>" + empatados + "</b> competidor" +
+              (empatados === 1 ? "" : "es") + ". "
+            : "Ningún competidor publica tu precio exacto. ") +
+          (abajo
+            ? (function () {
+                /* Qué pasa si me pongo un centavo debajo de un peldaño `t`:
+                   los competidores que quedan más baratos que yo son los que
+                   publican por debajo del precio nuevo, y los que rebaso son
+                   la diferencia contra los que hoy me ganan. Escrito como
+                   función porque la primera versión lo resolvió de memoria y
+                   contaba el peldaño dos veces. */
+                function cruzar(t) {
+                  var nuevo = t.precio - 0.01, mas = 0;
+                  lista.forEach(function (x) { if (x.precio < nuevo - 0.0001) mas++; });
+                  return { nuevo: nuevo, cuesta: mio - nuevo, rebasa: masBaratos - mas,
+                           lugar: mas + 1 };
+                }
+                /* DOS peldaños, no uno, y ésta es la razón de ser del panel.
+                   El más CERCANO es el ajuste más barato; el más POBLADO es el
+                   que mueve el lugar. Medido en Guadalajara el 21 de diciembre
+                   de 2026 sobre PL/9496: bajar $0.60 rebasa a 2 competidores y
+                   bajar $0.61 rebasa a 47. Nombrar sólo el cercano daría el
+                   consejo más caro por centavo. */
+                var gordo = null;
+                peldanos.forEach(function (p) {
+                  if (p.precio < mio - 0.0001 && p.n > 0 && (!gordo || p.n > gordo.n)) gordo = p;
+                });
+                var a = cruzar(abajo);
+                var txt = "El peldaño poblado más cercano por debajo es <b>" + money(abajo.precio) +
+                  "</b>, con <b>" + abajo.n + "</b> competidor" + (abajo.n === 1 ? "" : "es") +
+                  ": ponerte en " + money(a.nuevo) + " cuesta <b>" + money(a.cuesta) +
+                  "</b> por litro, rebasa a <b>" + a.rebasa + "</b> y te mueve del lugar " +
+                  lugar + " al <b>" + a.lugar + "</b> de " + (n + 1) + ".";
+                if (gordo && Math.abs(gordo.precio - abajo.precio) > 0.0001) {
+                  var g = cruzar(gordo);
+                  txt += " Pero el peldaño más <b>poblado</b> por debajo de ti es <b>" +
+                    money(gordo.precio) + "</b>, donde se amontonan <b>" + gordo.n +
+                    "</b>: ponerte en " + money(g.nuevo) + " cuesta <b>" + money(g.cuesta) +
+                    "</b> —" + money(g.cuesta - a.cuesta) + " más por litro— y te deja en el lugar <b>" +
+                    g.lugar + "</b>, rebasando a <b>" + g.rebasa + "</b> en vez de " + a.rebasa + ".";
+                }
+                return txt;
+              })()
+            : "Ya eres el precio más bajo del radio: no hay peldaño por debajo que cruzar.") +
+        "</p>" +
+        '<p class="cent__lectura" style="color:var(--muted);font-size:11.5px">' +
+          "Cuenta estaciones por precio publicado en el corte. No estima litros, volumen ni " +
+          "utilidad: sin tu costo por litro no hay margen, hay diferencial." +
+        "</p>" +
+      "</div>";
+
     var masCercano = lista.slice().sort(function (a, b) { return a.km - b.km; })[0];
     var masBarato = lista.slice().sort(function (a, b) { return a.precio - b.precio; })[0];
 
@@ -6999,6 +7501,7 @@ window.APP_CONFIG = {
           "</b> de diferencia (" + money(p25) + " a " + money(p90) +
           "), y tu precio queda por encima del <b>" + miPct + "%</b> de la plaza.") +
       "</p>" +
+      centHtml +
       /* El índice de tamaño va en su propio párrafo y con su metodología a la
          vista. Nunca se expresa en litros. */
       (!miTam || !conTam ? "" :
@@ -7062,6 +7565,99 @@ window.APP_CONFIG = {
       (state.period || "vigente") + "; una estación sin reporte ese día no se lista aunque esté enfrente.";
   }
 
+  /* ---------------------------------------------------------
+     IMPRIMIR / GUARDAR COMO PDF
+
+     El encabezado y el pie se arman en el momento del clic con el estado
+     real de la pantalla: producto, fecha del corte y plaza. La plaza SIEMPRE
+     se identifica por (estado, municipio): «Juárez» son cuatro plazas
+     distintas y ya costó el error 25.
+
+     El alcance degradado se declara en la hoja. Una impresión que no dice
+     que la clasificación se calculó sobre el estado, y no sobre el radio,
+     es la misma afirmación metodológica falsa del error 33 pero en papel,
+     donde ya no se puede corregir.
+     --------------------------------------------------------- */
+  var PIE_HOJA = "Fuente: padrón público de precios de la Comisión Nacional de Energía (CNE). " +
+    "Clasificación por percentiles de precio del mercado local; no reproduce la metodología de " +
+    "márgenes de Profeco. No estima márgenes de terceros ni accede a información volumétrica de " +
+    "ninguna estación.";
+
+  function plazaDe(r) {
+    /* (estado, municipio), nunca el nombre suelto del municipio. */
+    return (r && r.municipio ? r.municipio : "Sin municipio") + ", " +
+           (r && r.estado ? r.estado : "Sin entidad");
+  }
+
+  function prepararHoja(cual) {
+    var meta = $("hojaMeta"), pie = $("hojaPieTexto");
+    if (!meta || !pie) return;
+    var lin = [];
+    lin.push("<b>" + (cual === "vec" ? "Competidores directos en el radio"
+                                     : "Mis estaciones monitoreadas") + "</b>");
+    lin.push(PRODUCTS[state.product].label + " · corte del " +
+      (state.period ? esc(fmtPeriod(state.period)) : "sin fecha seleccionada"));
+
+    var degradadas = [];
+    if (cual === "vec") {
+      var v = vecindario();
+      if (v && v.ref) {
+        lin.push("Estación de referencia: " + esc(v.ref.estacion || v.ref.permiso) +
+                 (v.ref.permiso ? " · " + esc(v.ref.permiso) : ""));
+        lin.push("Plaza: " + esc(plazaDe(v.ref)) + " · radio " + Number(CFG.RADIO_KM || 0) + " km");
+        var rl = referenciaLocal(v.ref, v.prod);
+        if (rl && rl.alcance !== "radio") degradadas.push(v.ref);
+      }
+    } else {
+      var mias = misPermisos.map(filaPorPermiso).filter(Boolean);
+      lin.push(mias.length + " estación" + (mias.length === 1 ? "" : "es") + " · " +
+        esc(mias.map(plazaDe).filter(function (p, i, a) { return a.indexOf(p) === i; }).join(" · ")));
+      mias.forEach(function (r) {
+        var rr = referenciaLocal(r, state.product);
+        if (rr && rr.alcance !== "radio") degradadas.push(r);
+      });
+    }
+    lin.push("Impreso el " + fmtDateTime(new Date()));
+    meta.innerHTML = lin.join("<br>");
+
+    var aviso = "";
+    if (cual === "vec") {
+      var vv = vecindario();
+      var total = vv && vv.lista ? vv.lista.length : 0;
+      if (total > 20) {
+        aviso += " La tabla impresa muestra la estación de referencia y los primeros 20 de " +
+          total + " competidores, en el orden elegido en pantalla (" +
+          (vec.orden === "precio" ? "precio" : "distancia") +
+          "). El CSV descargable trae los " + total + " completos.";
+      }
+    }
+    if (degradadas.length) {
+      aviso = " ALCANCE DECLARADO: " + degradadas.length + " estación" +
+        (degradadas.length === 1 ? "" : "es") + " de esta hoja no tiene vecinos suficientes dentro " +
+        "del radio, así que su clasificación y su promedio se calcularon sobre un ámbito más " +
+        "amplio (municipio, entidad o nacional), no sobre su vecindario.";
+    }
+    pie.textContent = PIE_HOJA + aviso;
+  }
+
+  function imprimirHoja(cual) {
+    /* El panel del radio es un <details>: cerrado no hay nada que imprimir. */
+    var pan = $(cual === "vec" ? "vecPanel" : "minePanel");
+    if (pan && pan.tagName === "DETAILS") pan.open = true;
+    prepararHoja(cual);
+    document.body.setAttribute("data-print", cual);
+    var limpiar = function () { document.body.removeAttribute("data-print"); };
+    window.addEventListener("afterprint", limpiar, { once: true });
+    /* El atributo tiene que estar puesto ANTES de que el navegador calcule la
+       vista previa, y quitarse después pase lo que pase: si afterprint no
+       llega —algunos navegadores no lo emiten— el tablero se quedaría en
+       blanco en pantalla. */
+    setTimeout(function () {
+      try { window.print(); } catch (e) {}
+      setTimeout(limpiar, 400);
+    }, 60);
+  }
+
   function descargarVecindario() {
     var v = vecindario();
     if (!v || !v.lista || !v.lista.length) return;
@@ -7070,17 +7666,38 @@ window.APP_CONFIG = {
     var lineas = [[
       "Referencia", "Permiso referencia", "Producto", "Radio km", "Corte",
       "Competidor", "Nombre comercial", "Permiso CRE", "Municipio", "Estado", "Direccion",
-      "Distancia km", "Precio", "Diferencia vs referencia", "Posicion"
+      "Distancia km", "Precio", "Diferencia vs referencia", "Posicion",
+      "Insignia", "Ambito de la insignia", "Muestra de la insignia",
+      "Percentil dentro del radio de la referencia"
     ].map(csvCampo).join(",")];
 
+    /* El percentil se calcula sobre el radio DE LA REFERENCIA —incluida ella
+       misma—, que es el universo que el panel está mostrando. La insignia, en
+       cambio, es la de cada estación sobre SU propio radio: son dos preguntas
+       distintas y por eso son dos columnas con nombres distintos. Confundirlas
+       es el error 29. */
+    var universo = v.lista.map(function (x) { return x.precio; })
+                     .concat([v.ref[v.prod]])
+                     .sort(function (a, b) { return a - b; });
+    function pctEnRadio(precio) {
+      var menores = 0;
+      for (var i = 0; i < universo.length; i++) if (universo[i] < precio - 0.0001) menores++;
+      return Math.round(menores / universo.length * 100);
+    }
+
     v.lista.forEach(function (x) {
+      var cls = clasificar(x.row, v.prod);
       lineas.push([
         v.ref.estacion || v.ref.permiso, v.ref.permiso, etiqueta, radio, state.period || "",
         x.row.estacion || x.row.permiso, x.row.comercial || "", x.row.permiso,
         x.row.municipio || "", x.row.estado || "", x.row.direccion || "",
         x.km.toFixed(3), x.precio.toFixed(2), x.delta.toFixed(2),
         x.delta < -0.005 ? "Mas barato que la referencia"
-          : x.delta > 0.005 ? "Mas caro que la referencia" : "Mismo precio"
+          : x.delta > 0.005 ? "Mas caro que la referencia" : "Mismo precio",
+        cls ? cls.texto : "Sin clasificar",
+        cls ? (cls.alcance || "") : "",
+        cls && cls.n ? cls.n : "",
+        pctEnRadio(x.precio)
       ].map(csvCampo).join(","));
     });
 
@@ -7756,6 +8373,10 @@ window.APP_CONFIG = {
       });
 
       $("vecCsv").addEventListener("click", descargarVecindario);
+      var bi = $("vecImprimir");
+      if (bi) bi.addEventListener("click", function () { imprimirHoja("vec"); });
+      var bm = $("mineImprimir");
+      if (bm) bm.addEventListener("click", function () { imprimirHoja("mine"); });
     }
 
     var tSim = null;

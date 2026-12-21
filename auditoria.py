@@ -191,6 +191,29 @@ DEBE_EXISTIR = [
      "el briefing declara el alcance real cuando el radio no alcanza"),
     (".github/workflows/actualizar-datos.yml", 'cron: "0 22 * * *"', 0,
      "segundo intento diario del corte, por el hueco del 9 de diciembre"),
+    # Entrega del 21 de diciembre de 2026: lo programado para el 28 de
+    # diciembre y el 4 de enero, adelantado. Centinelas de FORMA; la
+    # propiedad la miden las sondas del bloque FUNCIONAL.
+    ("index.html", "function partirUltimoCorte(", 0,
+     "arranque en dos tiempos: pintar con el ultimo corte"),
+    ("index.html", "var adelantado = fuentes.length", 0,
+     "la descarga del padron arranca en paralelo con el catalogo"),
+    ("index.html", "Mapa de centavos del radio", 0,
+     "el panel de peldanos de precio del radio"),
+    ("index.html", "function vecinoMasCercano(", 0,
+     "el competidor mas cercano cuando no hay ninguno en el radio"),
+    ("index.html", "@media print", 0,
+     "la hoja de impresion, hecha con CSS y sin libreria"),
+    ("index.html", "Imprimir / Guardar como PDF", 0,
+     "el boton de la hoja, con su texto acordado"),
+    ("index.html", "No estima m\u00e1rgenes de terceros ni accede a informaci\u00f3n volum\u00e9trica", 0,
+     "el pie obligatorio de la hoja impresa"),
+    ("index.html", "sin publicaci\u00f3n", 0,
+     "la tendencia declara los dias que faltan en la serie"),
+    ("index.html", 'badge__ambito">\u00b7 n=', 0,
+     "la muestra de la insignia, visible y no solo en el tooltip"),
+    ("index.html", "Percentil dentro del radio de la referencia", 0,
+     "las columnas de clasificacion en el CSV del radio"),
 ]
 
 #  Nota del 16 de noviembre de 2026 (error 24). Se intentó poner
@@ -224,6 +247,11 @@ NO_DEBE_EXISTIR = [
      "llamaba radio a un universo degradado a municipio, estado o nacional"),
     ("index.html", "Conducta del radio:", 33,
      "idem, en la linea de conducta del briefing"),
+    # La hoja de impresion es @media print y nada mas: una libreria de PDF
+    # pesaria mas que el tablero y metaria una dependencia de red en una PWA
+    # que debe abrir como archivo estatico.
+    ("index.html", "html2pdf", 0, "libreria de PDF: la hoja va con @media print"),
+    ("index.html", "jsPDF", 0, "idem"),
     ("index.html", "document.write", 0, "vector de inyección"),
     ("index.html", "eval(", 0, "vector de inyección"),
 ]
@@ -1020,6 +1048,20 @@ const out = { errores: [], faltantes: [], csp: [], datos: {} };
 const _exe = process.env.CHROMIUM_BIN;
 const b = await chromium.launch(_exe ? { executablePath: _exe } : {});
 const p = await b.newPage({ viewport: { width: 1440, height: 1200 } });
+/* Para censar marcadores hay que tener la instancia de Leaflet: se envuelve
+   L.map antes de que el tablero la llame. Es la unica forma de contar lo que
+   el mapa DIBUJA en vez de lo que el codigo dice que dibuja (error 21). */
+await p.addInitScript(() => {
+  window.__mapas = [];
+  const esperar = setInterval(() => {
+    if (window.L && L.map && !L.map.__env) {
+      const orig = L.map;
+      const env = function () { const m = orig.apply(this, arguments); window.__mapas.push(m); return m; };
+      env.__env = true; Object.assign(env, orig); L.map = env;
+      clearInterval(esperar);
+    }
+  }, 10);
+});
 p.on('pageerror', e => out.errores.push(String(e.message).slice(0, 200)));
 p.on('response', r => {
   if (r.status() === 404) {
@@ -1234,6 +1276,119 @@ try {
   if (oSinM) await medirGeo(oSinM, '#municipioSelect');
   const oSinE = opsE.find(x => /^Sin ubicaci/.test(x.t));
   if (oSinE) await medirGeo(oSinE, '#estadoSelect');
+  // ARRANQUE EN DOS TIEMPOS. Se miden los dos relojes que importan: cuando
+  // el Explorador muestra un numero, y cuando el selector ofrece todos los
+  // cortes. No se compara contra una constante: se publican los dos tiempos
+  // para ver la deriva semana con semana.
+  out.datos.arranque = await p.evaluate(() => {
+    const t = performance.getEntriesByType('navigation')[0];
+    return t ? Math.round(t.domContentLoadedEventEnd) : null;
+  }).catch(() => null);
+  out.datos.cortes_selector = await p.$$eval('#periodSelect option', o => o.length).catch(() => 0);
+
+  // MAPA DE CENTAVOS. La suma de los peldanos TIENE que dar el numero de
+  // competidores del radio: es el conteo que este proyecto ha equivocado seis
+  // veces. Python lo recalcula contra fallback.csv.
+  try {
+    await p.evaluate(() => { const d = document.getElementById('vecPanel'); if (d) d.open = true; });
+    await p.waitForTimeout(500);
+    if (process.env.VEC_CENTAVOS) {
+      await p.fill('#vecSearch', process.env.VEC_CENTAVOS);
+      await p.waitForTimeout(1500);
+    }
+    const opv = await p.$$eval('#vecStation option', o => o.map(x => x.value).filter(Boolean));
+    if (opv.length) { await p.selectOption('#vecStation', opv[0]); await p.waitForTimeout(1800); }
+  } catch (e) {}
+  out.datos.centavos = await p.evaluate(() => {
+    const pasos = Array.from(document.querySelectorAll('#vecResumen .cent__step'));
+    if (!pasos.length) return null;
+    let suma = 0, mios = 0;
+    pasos.forEach(x => {
+      const n = (x.querySelector('.cent__n') || {}).textContent || '';
+      if (/^\d+$/.test(n.trim())) suma += Number(n.trim());
+      if (x.className.indexOf('--mio') > -1) mios++;
+    });
+    const comp = (document.querySelector('#vecResumen .vec__dato:nth-child(2) b') || {}).textContent || '';
+    return { peldanos: pasos.length, suma: suma, marcados: mios,
+             competidores: Number(String(comp).replace(/[^0-9]/g, '') || '0') };
+  }).catch(() => null);
+
+  // HOJA DE IMPRESION. Se pone el atributo, se emula el medio `print` y se
+  // comprueba lo unico que importa: que SOLO quede el panel elegido y que el
+  // pie obligatorio este. Una hoja que arrastre el resto del tablero no es
+  // una hoja, y el pie es una promesa que sale impresa de la oficina.
+  out.datos.hoja = await (async () => {
+    try {
+      /* Se entra POR EL BOTON, que es el unico camino real: el encabezado y
+         el pie los arma `prepararHoja` en el clic. La primera version de esta
+         sonda ponia el atributo a mano, saltandose ese paso, y reporto un
+         critico por un pie vacio que ningun usuario veria jamas. Una
+         auditoria que grita lobo se deja de leer, asi que se arregla la
+         comprobacion, no se baja el umbral.
+         `window.print` se sustituye para que no abra el dialogo del sistema;
+         lo demas del camino corre igual. */
+      await p.evaluate(() => { window.print = function () { window.__imprimio = true; }; });
+      await p.click('#vecImprimir');
+      await p.waitForTimeout(900);
+      out.datos.hoja_boton = await p.evaluate(() => !!window.__imprimio);
+      /* El propio codigo quita el atributo al terminar -si no, el tablero se
+         quedaria en blanco en pantalla-, asi que para medir el aislamiento se
+         vuelve a poner. El encabezado y el pie ya quedaron escritos. */
+      await p.evaluate(() => document.body.setAttribute('data-print', 'vec'));
+      await p.emulateMedia({ media: 'print' });
+      await p.waitForTimeout(400);
+      const r = await p.evaluate(() => {
+        const vis = [];
+        document.querySelectorAll('.wrap > *').forEach(el => {
+          if (getComputedStyle(el).display !== 'none') vis.push(el.id || el.tagName);
+        });
+        const pie = (document.getElementById('hojaPieTexto') || {}).textContent || '';
+        const enc = (document.getElementById('hojaMeta') || {}).textContent || '';
+        return { visibles: vis, pie: pie, enc: enc,
+                 topbar: getComputedStyle(document.querySelector('.topbar')).display };
+      });
+      await p.emulateMedia({ media: 'screen' });
+      await p.evaluate(() => document.body.removeAttribute('data-print'));
+      return r;
+    } catch (e) {
+      try { await p.emulateMedia({ media: 'screen' }); } catch (e2) {}
+      return null;
+    }
+  })();
+
+  // COORDENADA COMPARTIDA (error 23). Python manda las coordenadas que de
+  // verdad comparten dos o mas estaciones en el corte de hoy; la sonda se
+  // acerca a cada una y censa. Debe haber UN marcador y su globo tiene que
+  // nombrarlas todas: la de abajo no puede quedar inalcanzable.
+  out.datos.compartidas = await (async () => {
+    const spec = process.env.COORDS_COMPARTIDAS || '';
+    if (!spec) return null;
+    const casos = spec.split('|').filter(Boolean).map(x => x.split(';'));
+    const res = [];
+    for (const c of casos) {
+      const la = Number(c[0]), lo = Number(c[1]), esperados = Number(c[2]);
+      const r = await p.evaluate(([la, lo]) => {
+        const m = window.__mapas && window.__mapas[0];
+        if (!m) return null;
+        m.setView([la, lo], 17);
+        return new Promise(ok => setTimeout(() => {
+          let marcas = 0, permisos = {};
+          m.eachLayer(l => {
+            if (!l.getLatLng || !l.getRadius) return;
+            const ll = l.getLatLng();
+            if (Math.abs(ll.lat - la) > 0.0005 || Math.abs(ll.lng - lo) > 0.0005) return;
+            marcas++;
+            const pop = l.getPopup() ? String(l.getPopup().getContent()) : '';
+            (pop.match(/PL\/\d+\/EXP\/ES\/\d+/g) || []).forEach(x => { permisos[x] = 1; });
+          });
+          ok({ marcas: marcas, permisos: Object.keys(permisos).length });
+        }, 2200));
+      }, [la, lo]).catch(() => null);
+      if (r) res.push({ la: la, lo: lo, esperados: esperados, marcas: r.marcas, permisos: r.permisos });
+    }
+    return res;
+  })();
+
   // ERROR 31 (14 dic 2026). La quinta tarjeta del simulador llamaba "Margen
   // proyectado" a (precio simulado - precio de hoy). El defecto SOLO existe
   // con el campo de costo VACIO, que es el estado inicial del panel: hay que
@@ -1441,6 +1596,25 @@ def bloque_funcional(raiz, R):
                 env["MI_PERMISO"] = _sv
         except Exception:
             _sv = None
+        # Error 23. Python manda las coordenadas que HOY comparten dos o mas
+        # estaciones: la cifra se mueve con el padron y no se escribe fija en
+        # ningun lado (ni en un comentario del tablero, que es donde envejecio).
+        try:
+            _cc = _coords_compartidas(raiz)
+            if _cc:
+                env["COORDS_COMPARTIDAS"] = "|".join(
+                    "%s;%s;%d" % (a, b, c) for (a, b, c) in _cc[:4])
+        except Exception:
+            _cc = []
+        # Mapa de centavos: se sondea sobre una estacion con MUCHOS vecinos,
+        # que es donde el conteo puede equivocarse. Una con dos competidores
+        # no prueba nada.
+        try:
+            _vc = _estacion_con_muchos_vecinos(raiz)
+            if _vc:
+                env["VEC_CENTAVOS"] = _vc
+        except Exception:
+            _vc = None
         if chromium:
             env["CHROMIUM_BIN"] = chromium
         else:
@@ -1829,6 +2003,97 @@ def bloque_funcional(raiz, R):
               "El subtítulo dice «%s». P4: un piso silencioso es tan malo como "
               "el ruido que quita." % sub[:120])
 
+    # ---- ARRANQUE. Los dos relojes, publicados para ver la deriva ----
+    if dat.get("arranque"):
+        R.add(BIEN, "Funcional",
+              "El tablero entrega el DOM en %d ms y el selector ofrece %d corte(s)"
+              % (dat["arranque"], dat.get("cortes_selector") or 0),
+              "Arranque en dos tiempos: se pinta con el último corte y los "
+              "anteriores se parsean después. Cifra para comparar semana con semana.")
+    if dat.get("cortes_selector") is not None and dat.get("cortes_selector") < 3:
+        R.add(ALERTA, "Funcional",
+              "El selector de periodo quedó con %d opción(es)" % dat["cortes_selector"],
+              "El segundo tiempo del arranque no terminó de cargar los cortes "
+              "anteriores, o el padrón trae uno solo.")
+
+    # ---- MAPA DE CENTAVOS. La suma de los peldaños es el conteo ----
+    cen = dat.get("centavos")
+    if not cen:
+        R.add(AVISO, "Funcional", "No se pudo leer el mapa de centavos del radio",
+              "El panel no abrió o la estación elegida no tiene competidores.")
+    elif cen.get("marcados") != 1:
+        R.add(CRITICO, "Funcional",
+              "El mapa de centavos marca %d peldaños como propios" % cen.get("marcados"),
+              "Tiene que haber exactamente uno: el del precio de la estación de "
+              "referencia. Sin él, el dueño no sabe dónde está parado.")
+    elif cen.get("suma") != cen.get("competidores"):
+        R.add(CRITICO, "Funcional",
+              "El mapa de centavos suma %s donde el panel declara %s competidores"
+              % (cen.get("suma"), cen.get("competidores")),
+              "Los peldaños cuentan ESTACIONES del radio: si no cuadran con el "
+              "conteo del propio panel, uno de los dos miente. Es el error de "
+              "conteo que este proyecto ya cometió seis veces.", 21)
+    else:
+        R.add(BIEN, "Funcional",
+              "El mapa de centavos cuadra: %d peldaños suman los %d competidores del radio"
+              % (cen.get("peldanos"), cen.get("competidores")),
+              "Y marca exactamente un peldaño como propio.")
+
+    # ---- HOJA DE IMPRESION. Aislamiento y pie obligatorio ----
+    hj = dat.get("hoja")
+    if not hj:
+        R.add(AVISO, "Funcional", "No se pudo sondear la hoja de impresión", "")
+    else:
+        vis = [x for x in (hj.get("visibles") or [])]
+        sobra = [x for x in vis if x not in ("vecPanel",)]
+        pie = hj.get("pie") or ""
+        fallas = []
+        if sobra:
+            fallas.append("arrastra %s" % ", ".join(sobra[:4]))
+        if hj.get("topbar") != "none":
+            fallas.append("imprime la barra superior")
+        if not dat.get("hoja_boton"):
+            fallas.append("el bot\u00f3n no llam\u00f3 a window.print()")
+        if "No estima m\u00e1rgenes de terceros" not in pie:
+            fallas.append("le falta el pie obligatorio")
+        for mala in ("litros", "volumen de venta", "utilidad proyectada", "podr\u00eda ahorrar"):
+            if mala in pie.lower():
+                fallas.append("el pie dice \u00ab%s\u00bb" % mala)
+        if fallas:
+            R.add(CRITICO, "Funcional",
+                  "La hoja de impresión no sale limpia: %s" % "; ".join(fallas),
+                  "Lo que se imprime sale de la oficina en papel y ahí ya no se "
+                  "puede corregir. Dos puntos de entrada y sólo dos, con su pie.")
+        else:
+            R.add(BIEN, "Funcional",
+                  "La hoja de impresión deja sólo el panel elegido y lleva su pie",
+                  (hj.get("enc") or "").replace("\n", " \u00b7 ")[:150])
+
+    # ---- ERROR 23. Coordenadas compartidas, censadas en el mapa ----
+    cps = dat.get("compartidas")
+    if cps is None:
+        R.add(AVISO, "Funcional", "No se censaron las coordenadas compartidas",
+              "Python no encontró ninguna, o no se pudo capturar el mapa.", 23)
+    elif not cps:
+        R.add(BIEN, "Funcional",
+              "Ninguna coordenada del corte la comparten dos estaciones",
+              "Nada que censar esta semana · error 23")
+    else:
+        malas = [c for c in cps if c["marcas"] != 1 or c["permisos"] < c["esperados"]]
+        if malas:
+            c = malas[0]
+            R.add(CRITICO, "Funcional",
+                  "Una coordenada compartida esconde estaciones (%s, %s)" % (c["la"], c["lo"]),
+                  "Se dibujaron %d marcador(es) y el globo nombra %d de las %d "
+                  "estaciones que hay en ese punto. La de abajo es inalcanzable a "
+                  "cualquier zoom." % (c["marcas"], c["permisos"], c["esperados"]), 23)
+        else:
+            R.add(BIEN, "Funcional",
+                  "Las %d coordenadas compartidas del corte llevan un marcador que "
+                  "nombra a todas sus estaciones" % len(cps),
+                  " · ".join("%s,%s: %d estaciones en 1 marcador"
+                             % (c["la"], c["lo"], c["permisos"]) for c in cps))
+
     # ---- ERROR 31. Los rotulos del simulador con el costo VACIO ----
     rot = dat.get("sim_rotulos")
     if rot is None:
@@ -2149,6 +2414,62 @@ def _estacion_sin_vecinos(raiz, radio=5.0):
         holgura = p[1] - otros[2]
         if mejor is None or holgura > mejor[0]:
             mejor = (holgura, p[0])
+    return mejor[1] if mejor else None
+
+
+def _coords_compartidas(raiz):
+    """Coordenadas que dos o mas estaciones del corte vigente comparten EXACTO.
+
+    Devuelve [(lat, lon, cuantas)]. La CNE publica dos permisos para un mismo
+    sitio y dibujar un circulo sobre otro dejaba a la de abajo inalcanzable a
+    cualquier zoom (error 23). No se separan unos metros: eso seria moverla de
+    donde la fuente dice que esta.
+    """
+    base, _ = _padron_vigente(raiz)
+    pos = {}
+    for r in base:
+        if r["lat"] is None or r["lon"] is None:
+            continue
+        pos.setdefault((r["lat"], r["lon"]), set()).add(r["k"])
+    out = [(a, b, len(v)) for (a, b), v in pos.items() if len(v) > 1]
+    out.sort(key=lambda x: -x[2])
+    return out
+
+
+def _estacion_con_muchos_vecinos(raiz, minimo=30):
+    """Permiso de una estacion con muchos competidores dentro del radio.
+
+    El mapa de centavos suma peldanos; un radio de dos estaciones no prueba
+    que la suma cuadre. Se elige una plaza densa para que el conteo PUEDA
+    fallar, que es la condicion de una comprobacion que comprueba.
+    """
+    import math
+    base, _ = _padron_vigente(raiz)
+    pts = [r for r in base
+           if r["lat"] is not None and r["lon"] is not None and r["regular"] is not None]
+    if not pts:
+        return None
+    radio = 5.0
+    paso = radio / 111.320
+    cel = {}
+    for r in pts:
+        cel.setdefault((int(math.floor(r["lat"] / paso)), int(math.floor(r["lon"] / paso))), []).append(r)
+    mejor = None
+    for r in pts:
+        ci = int(math.floor(r["lat"] / paso))
+        cj = int(math.floor(r["lon"] / paso))
+        kmc = paso * 111.320 * math.cos(r["lat"] * math.pi / 180)
+        dj = max(1, int(math.ceil(radio / kmc))) if kmc > 0.001 else 1
+        n = 0
+        for i in range(ci - 1, ci + 2):
+            for j in range(cj - dj, cj + dj + 1):
+                for q in cel.get((i, j), ()):
+                    if _hav(r["lat"], r["lon"], q["lat"], q["lon"]) <= radio:
+                        n += 1
+        if n >= minimo and (mejor is None or n > mejor[0]):
+            mejor = (n, r["permiso"])
+        if mejor and mejor[0] > 120:
+            break
     return mejor[1] if mejor else None
 
 
