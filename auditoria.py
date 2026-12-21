@@ -180,6 +180,17 @@ DEBE_EXISTIR = [
      "conducta.csv y denue.csv se recortan por permiso contra el catalogo del cliente"),
     ("sw.js", "openstreetmap\\.org$", 0,
      "coincidencia de host anclada en el service worker"),
+    # Errores 31, 32 y 33. Centinelas de FORMA: cubren el caso de que el
+    # bloque FUNCIONAL no corra, que es la leccion del error 20. La propiedad
+    # de verdad la miden las sondas del navegador, mas abajo.
+    ("index.html", 'tarjeta("Diferencial por litro"', 31,
+     "el rotulo de la quinta tarjeta del simulador"),
+    ("index.html", 'var enAmbito = ambito === "nacional"', 32,
+     "la oracion del patron semanal en el caso nacional"),
+    ("index.html", "var esRadio = !!(ref && ref.alcance", 33,
+     "el briefing declara el alcance real cuando el radio no alcanza"),
+    (".github/workflows/actualizar-datos.yml", 'cron: "0 22 * * *"', 0,
+     "segundo intento diario del corte, por el hueco del 9 de diciembre"),
 ]
 
 #  Nota del 16 de noviembre de 2026 (error 24). Se intentó poner
@@ -205,6 +216,14 @@ NO_DEBE_EXISTIR = [
      "recorte del histórico en el flujo diario"),
     (".github/workflows/actualizar-datos.yml", "movimientos-conservar 400", 13,
      "recorte de la bitácora en el flujo diario"),
+    ("index.html", 'tarjeta("Margen proyectado"', 31,
+     "llamaba margen a un diferencial de precio, con el costo por litro vacio"),
+    ("index.html", 'del mercado en " + etiqueta', 32,
+     'producia "el movimiento del mercado en nacional" en el caso de omision'),
+    ("index.html", 'competidores en tu radio"', 33,
+     "llamaba radio a un universo degradado a municipio, estado o nacional"),
+    ("index.html", "Conducta del radio:", 33,
+     "idem, en la linea de conducta del briefing"),
     ("index.html", "document.write", 0, "vector de inyección"),
     ("index.html", "eval(", 0, "vector de inyección"),
 ]
@@ -1215,6 +1234,58 @@ try {
   if (oSinM) await medirGeo(oSinM, '#municipioSelect');
   const oSinE = opsE.find(x => /^Sin ubicaci/.test(x.t));
   if (oSinE) await medirGeo(oSinE, '#estadoSelect');
+  // ERROR 31 (14 dic 2026). La quinta tarjeta del simulador llamaba "Margen
+  // proyectado" a (precio simulado - precio de hoy). El defecto SOLO existe
+  // con el campo de costo VACIO, que es el estado inicial del panel: hay que
+  // vaciarlo a proposito. Se leen los rotulos que el navegador PINTO, con la
+  // clase real .sim__card-label. La primera version de esta sonda uso
+  // .sim__label -que no existe- y reporto VERDE sobre el archivo roto: el
+  // error 20 dentro de la comprobacion escrita para cerrar el error 31.
+  try {
+    await p.evaluate(() => { const d = document.getElementById('simPanel'); if (d) d.open = true; });
+    await p.waitForTimeout(600);
+    const ops = await p.$$eval('#simStation option', o => o.map(x => x.value).filter(Boolean));
+    if (ops.length) {
+      await p.selectOption('#simStation', ops[0]);
+      await p.waitForTimeout(1400);
+      await p.fill('#simCosto', '').catch(() => {});
+      await p.waitForTimeout(1400);
+      out.datos.sim_rotulos = await p.$$eval('.sim__card-label',
+        e => e.map(x => (x.textContent || '').replace(/\s+/g, ' ').trim()));
+    }
+  } catch (e) { out.datos.sim_rotulos = null; }
+
+  // ERROR 32 (14 dic 2026). La oracion del patron semanal imprimia la misma
+  // variable como elemento de lista y dentro de una frase preposicional. Se
+  // lee la ORACION pintada, no el codigo que la arma: una auditoria que solo
+  // verifica cifras deja pasar todo lo que el tablero DICE.
+  out.datos.patron_frase = await T('#dinSemanaNota');
+
+  // ERROR 33 (21 dic 2026). Con una estacion SIN un solo vecino dentro del
+  // radio, universoLocal() cae a municipio o estado; el briefing seguia
+  // diciendo "competidores en tu radio" y recomendaba, en pesos, bajar para
+  // "entrar al top 3" de ese universo. Python elige la estacion midiendo las
+  // distancias: la sonda no puede saber cual no tiene vecinos. Pagina nueva,
+  // para no contaminar las demas mediciones con estaciones propias.
+  const mp = process.env.MI_PERMISO || '';
+  if (mp) {
+    try {
+      const p2 = await b.newPage({ viewport: { width: 1440, height: 1200 } });
+      p2.on('pageerror', e => out.errores.push('BRIEF: ' + String(e.message).slice(0, 180)));
+      await p2.addInitScript(k => {
+        try { localStorage.setItem('combustibles:mis-estaciones', JSON.stringify([k])); } catch (e) {}
+      }, mp);
+      await p2.goto('http://127.0.0.1:' + PUERTO + '/index.html',
+                    { waitUntil: 'load', timeout: 120000 });
+      await p2.waitForTimeout(9000);
+      await p2.click('#consentOk').catch(() => {});
+      await p2.waitForTimeout(3000);
+      out.datos.brief_permiso = mp;
+      out.datos.brief_lineas = await p2.$$eval('#briefingBody .briefing__linea',
+        e => e.map(x => (x.textContent || '').replace(/\s+/g, ' ').trim()));
+      await p2.close();
+    } catch (e) { out.datos.brief_lineas = null; }
+  }
 } catch (e) {
   out.errores.push('SONDA: ' + String(e.message).slice(0, 200));
 }
@@ -1360,6 +1431,16 @@ def bloque_funcional(raiz, R):
                 env["MUNI_PRUEBA"] = "|".join(x[0] for x in _plazas)
         except Exception:
             _plazas = []
+        # ERROR 33. Python mide las distancias y elige una estacion SIN un solo
+        # vecino dentro del radio y que ademas NO este en los tres lugares mas
+        # baratos de su universo degradado: si estuviera, el briefing tomaria la
+        # rama "ya estas en el top 3" y la sonda no probaria nada (error 20).
+        try:
+            _sv = _estacion_sin_vecinos(raiz)
+            if _sv:
+                env["MI_PERMISO"] = _sv
+        except Exception:
+            _sv = None
         if chromium:
             env["CHROMIUM_BIN"] = chromium
         else:
@@ -1748,6 +1829,74 @@ def bloque_funcional(raiz, R):
               "El subtítulo dice «%s». P4: un piso silencioso es tan malo como "
               "el ruido que quita." % sub[:120])
 
+    # ---- ERROR 31. Los rotulos del simulador con el costo VACIO ----
+    rot = dat.get("sim_rotulos")
+    if rot is None:
+        R.add(AVISO, "Funcional", "No se pudieron leer los rótulos del simulador",
+              "El panel no abrió o no hay estaciones en el selector.", 31)
+    elif not rot:
+        R.add(AVISO, "Funcional", "El simulador no pintó ninguna tarjeta", "", 31)
+    else:
+        malos = [x for x in rot if "margen" in x.lower()]
+        if malos:
+            R.add(CRITICO, "Funcional",
+                  "El simulador imprime «margen» sin costo por litro capturado",
+                  "Tarjeta(s): %s. Sin costo no hay margen, hay diferencial "
+                  "(regla 1.4). Un rótulo es una afirmación sobre el producto."
+                  % ", ".join(malos[:3]), 31)
+        else:
+            R.add(BIEN, "Funcional",
+                  "Las %d tarjetas del simulador no llaman «margen» a un "
+                  "diferencial con el costo vacío" % len(rot),
+                  " · ".join(rot))
+
+    # ---- ERROR 32. La oracion del patron semanal ----
+    fr = dat.get("patron_frase")
+    if not fr:
+        R.add(AVISO, "Funcional", "El patrón semanal no pintó su nota", "", 32)
+    else:
+        bajo = fr.lower()
+        if "en nacional" in bajo:
+            R.add(CRITICO, "Funcional",
+                  "El patrón semanal dice «en nacional» dentro de una oración",
+                  "Imprimió: «%s». Un valor que se imprime en varios sitios "
+                  "tiene que servir en TODOS los papeles en que se imprime."
+                  % fr[:150], 32)
+        else:
+            R.add(BIEN, "Funcional",
+                  "La oración del patrón semanal nombra bien su ámbito",
+                  fr[:140])
+
+    # ---- ERROR 33. El briefing con una estacion sin vecinos en el radio ----
+    bl = dat.get("brief_lineas")
+    bp = dat.get("brief_permiso") or ""
+    if bl is None:
+        R.add(AVISO, "Funcional",
+              "No se pudo sondear el briefing con alcance degradado",
+              "No se eligió estación sin vecinos, o la página no cargó.", 33)
+    elif not bl:
+        R.add(AVISO, "Funcional",
+              "El briefing no pintó líneas para %s" % bp, "", 33)
+    else:
+        texto = " ".join(bl)
+        bajo = texto.lower()
+        fallas = []
+        if "tu radio" in bajo:
+            fallas.append("dice «tu radio»")
+        if "top 3" in bajo:
+            fallas.append("recomienda un ajuste para «entrar al top 3»")
+        if fallas:
+            R.add(CRITICO, "Funcional",
+                  "El briefing trata como radio un universo degradado (%s)" % bp,
+                  "%s, y esa estación no tiene un solo vecino dentro del radio: "
+                  "el universo es su municipio o su estado. Imprimió: «%s»"
+                  % (" y ".join(fallas), texto[:200]), 33)
+        else:
+            R.add(BIEN, "Funcional",
+                  "El briefing declara el alcance real cuando el radio no alcanza",
+                  "Estación sin vecinos elegida en Python (%s): %s"
+                  % (bp, texto[:160]))
+
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -1900,6 +2049,109 @@ def _muestra_bandas(raiz, cuantas=10, muestra=2200):
     return elegidas[:cuantas]
 
 
+def _estacion_sin_vecinos(raiz, radio=5.0):
+    """Permiso de una estacion con CERO vecinos dentro del radio y fuera del
+    top 3 de su universo degradado · error 33.
+
+    Replica la rejilla corregida por latitud y la Haversine de index.html. Se
+    elige en Python porque la sonda no puede saber que estacion no tiene
+    vecinos, y porque un caso que NO pueda fallar reporta en verde.
+    """
+    import math
+    fb = filas(os.path.join(raiz, "fallback.csv")) or []
+    cat = filas(os.path.join(raiz, "catalogo_estaciones.csv")) or []
+    coord = {}
+    for c in cat:
+        try:
+            coord[(c.get("Permiso CRE") or "").strip()] = (float(c["Lat"]), float(c["Lon"]))
+        except (TypeError, ValueError, KeyError):
+            pass
+    ult = {}
+    for r in fb:
+        k = (r.get("Permiso CRE") or "").strip()
+        if not k:
+            continue
+        if k not in ult or r["Fecha"] > ult[k]["Fecha"]:
+            ult[k] = r
+
+    def precio(r):
+        try:
+            v = float(r.get("Regular"))
+        except (TypeError, ValueError):
+            return None
+        return v if v >= 15.0 else None
+
+    pts = []
+    for k, r in ult.items():
+        v = precio(r)
+        if v is None:
+            continue
+        pts.append((k, v, r.get("Estado") or "", r.get("Municipio") or "", coord.get(k)))
+    if not pts:
+        return None
+    paso = radio / 111.320
+    cel = {}
+    for p in pts:
+        c = p[4]
+        if not c or not (14.0 <= c[0] <= 33.0 and -118.5 <= c[1] <= -86.0):
+            continue
+        cel.setdefault((int(math.floor(c[0] / paso)), int(math.floor(c[1] / paso))), []).append(p)
+
+    def km(a, b):
+        g = math.pi / 180
+        dla = (b[0] - a[0]) * g
+        dlo = (b[1] - a[1]) * g
+        h = (math.sin(dla / 2) ** 2 +
+             math.cos(a[0] * g) * math.cos(b[0] * g) * math.sin(dlo / 2) ** 2)
+        return 2 * 6371.0 * math.asin(min(1.0, math.sqrt(h)))
+
+    por_mun, por_edo = {}, {}
+    for p in pts:
+        por_mun.setdefault((p[2], p[3]), []).append(p[1])
+        por_edo.setdefault(p[2], []).append(p[1])
+    nac = sorted(p[1] for p in pts)
+
+    mejor = None
+    for p in pts:
+        c = p[4]
+        if not c or not (14.0 <= c[0] <= 33.0 and -118.5 <= c[1] <= -86.0):
+            continue
+        ci = int(math.floor(c[0] / paso))
+        cj = int(math.floor(c[1] / paso))
+        kmc = paso * 111.320 * math.cos(c[0] * math.pi / 180)
+        dj = max(1, int(math.ceil(radio / kmc))) if kmc > 0.001 else 1
+        n = 0
+        for i in range(ci - 1, ci + 2):
+            for j in range(cj - dj, cj + dj + 1):
+                for q in cel.get((i, j), ()):
+                    if km(c, q[4]) <= radio:
+                        n += 1
+                        if n >= 2:
+                            break
+                if n >= 2:
+                    break
+            if n >= 2:
+                break
+        if n >= 2:
+            continue
+        ms = por_mun.get((p[2], p[3]), [])
+        uni = ms if len(ms) >= 2 else (por_edo.get(p[2], []) if len(por_edo.get(p[2], [])) >= 2 else nac)
+        otros = sorted(uni)
+        try:
+            otros.remove(p[1])
+        except ValueError:
+            pass
+        if len(otros) < 3:
+            continue
+        pos = 1 + sum(1 for x in otros if x < p[1] - 0.0001)
+        if pos <= 3:
+            continue
+        holgura = p[1] - otros[2]
+        if mejor is None or holgura > mejor[0]:
+            mejor = (holgura, p[0])
+    return mejor[1] if mejor else None
+
+
 def _plazas_homonimas(raiz, cuantas=3):
     """ERROR 30. Pares (estado, municipio) cuyo NOMBRE existe en dos o mas
     entidades: son los que el selector mezclaba en una sola opcion."""
@@ -1935,6 +2187,71 @@ def _sin_geo(raiz):
 def _norm_permiso(s):
     k = "".join(str(s or "").split()).upper()
     return k[4:] if k.startswith("CNE/") else k
+
+
+def bloque_entrega(raiz, R):
+    """El paquete del lunes pasado, ¿llegó a main? · error 18, segunda forma.
+
+    El 21 de diciembre de 2026 la auditoría reportó 0 críticos sobre un sitio
+    que llevaba una semana sin los arreglos de los errores 31 y 32: el ZIP del
+    14 nunca se subió, y como los centinelas que los vigilan viajaban en ESE
+    mismo ZIP, el detector faltaba junto con lo detectado. Una comprobación no
+    puede vigilar el paquete que la transporta.
+
+    Lo que sí sobrevive a esa trampa es comparar dos relojes independientes:
+    la fecha que declara el LEEME de la última entrega —que sólo cambia cuando
+    alguien sube un paquete— contra la fecha del último corte, que la escribe
+    el flujo diario. Si el LEEME se queda atrás mientras los cortes avanzan,
+    hubo entregas que no llegaron.
+    """
+    leeme = None
+    for n in os.listdir(raiz):
+        if n.upper().startswith("LEEME") and n.lower().endswith(".txt"):
+            leeme = n
+            break
+    if not leeme:
+        R.add(ALERTA, "Entrega", "No hay LEEME de la última entrega en la raíz",
+              "Sin él no se puede saber qué paquete está publicado.", 18)
+        return
+    t = leer(os.path.join(raiz, leeme)) or ""
+    m = re.search(r"(\d{1,2})\s+DE\s+([A-ZÁÉÍÓÚ]+)\s+DE\s+(\d{4})", t.upper())
+    MESES = {"ENERO": 1, "FEBRERO": 2, "MARZO": 3, "ABRIL": 4, "MAYO": 5,
+             "JUNIO": 6, "JULIO": 7, "AGOSTO": 8, "SEPTIEMBRE": 9,
+             "OCTUBRE": 10, "NOVIEMBRE": 11, "DICIEMBRE": 12}
+    if not m or m.group(2) not in MESES:
+        R.add(AVISO, "Entrega", "El LEEME no declara una fecha legible",
+              "Archivo: %s" % leeme, 18)
+        return
+    import datetime
+    try:
+        fe = datetime.date(int(m.group(3)), MESES[m.group(2)], int(m.group(1)))
+    except ValueError:
+        R.add(AVISO, "Entrega", "La fecha del LEEME no es válida", leeme, 18)
+        return
+    fb = filas(os.path.join(raiz, "fallback.csv")) or []
+    if not fb:
+        return
+    ult = max((r.get("Fecha") or "") for r in fb)
+    try:
+        fc = datetime.date(*[int(x) for x in ult.split("-")])
+    except (ValueError, TypeError):
+        return
+    dias = (fc - fe).days
+    # Diez días: la entrega es semanal y el corte del día aún no existe cuando
+    # corre la auditoría, así que 7 u 8 días de distancia son normales.
+    if dias > 10:
+        R.add(CRITICO, "Entrega",
+              "El paquete publicado tiene %d días de atraso contra el padrón" % dias,
+              "El LEEME de la raíz declara la entrega del %s y el último corte "
+              "es del %s. Es el error 18 en su segunda forma: un ZIP que no se "
+              "subió deja fuera también los centinelas que lo vigilaban. "
+              "Verifica contra el reporte del lunes pasado qué arreglos faltan."
+              % (fe.isoformat(), ult), 18)
+    else:
+        R.add(BIEN, "Entrega",
+              "El paquete publicado está al día: entrega del %s, corte del %s"
+              % (fe.isoformat(), ult),
+              "%d día(s) de distancia; se alerta arriba de 10." % dias)
 
 
 def bloque_subcuentas(raiz, R):
@@ -2372,6 +2689,7 @@ def main():
                bloque_referencias, bloque_series, bloque_padron, bloque_coherencia,
                bloque_codigo, bloque_clientes, bloque_publicado, bloque_instancias,
                bloque_subcuentas, bloque_caminos, bloque_cache, bloque_fiscal,
+               bloque_entrega,
                bloque_flujo, bloque_git]
     if "--sin-navegador" not in sys.argv:
         bloques.insert(2, bloque_funcional)

@@ -5793,10 +5793,20 @@ window.APP_CONFIG = {
       options: opts
     });
 
+    /* ERROR 32 (14 de diciembre de 2026). `etiqueta` vale "nacional" o el
+       nombre del estado, y se imprime en DOS papeles gramaticales: como
+       elemento de lista ("117 días · nacional"), donde sirve, y dentro de una
+       oración preposicional, donde no. En el caso nacional —que es el de
+       omisión, el que más ojos tiene— la oración salía "el movimiento del
+       mercado EN NACIONAL". Un valor que se imprime en varios sitios tiene
+       que servir en TODOS los papeles en que se imprime: la lista conserva
+       `etiqueta`, la prosa usa `enAmbito`. */
+    var enAmbito = ambito === "nacional" ? "a nivel nacional" : "en " + etiqueta;
     if (nota) {
       nota.textContent = Math.abs(mayor) < 0.0005
-        ? "En " + etiqueta + " no se detecta un día de la semana con movimiento sistemático: los ajustes se reparten parejo."
-        : "El " + etiquetas[idx] + " concentra el movimiento del mercado en " + etiqueta + ": el precio promedio " +
+        ? (ambito === "nacional" ? "A nivel nacional" : "En " + etiqueta) +
+          " no se detecta un día de la semana con movimiento sistemático: los ajustes se reparten parejo."
+        : "El " + etiquetas[idx] + " concentra el movimiento del mercado " + enAmbito + ": el precio promedio " +
           (mayor > 0 ? "sube" : "baja") + " " + Math.abs(mayor).toFixed(4) +
           " en promedio ese día, frente a variaciones cercanas a cero el resto de la semana. " +
           "Es el día en que conviene revisar antes de fijar precio.";
@@ -6404,7 +6414,22 @@ window.APP_CONFIG = {
       var cambios = cambiosEnRadio(otros, prod);
       /* El corte no siempre es del día calendario en curso. Nombrar la fecha
          evita que una decisión de precio se tome creyendo que el dato es de hoy. */
-      var sinComparar = "con " + precios.length.toLocaleString("es-MX") + " competidores en tu radio";
+      /* ERROR 33 (21 de diciembre de 2026). universoLocal() cae a municipio,
+         estado o nacional cuando el radio no junta 2 estaciones con precio.
+         frase2 ya lo declaraba con `ambito` —y su comentario decía por qué—,
+         pero frase1 y frase4 seguían diciendo "tu radio" sobre un universo
+         que no lo es, y frase3 calculaba el "top 3" sobre ese universo
+         degradado y lo imprimía como ajuste en pesos. Medido contra el corte
+         del 20 de diciembre: 1,212 de 13,791 estaciones con Regular (8.8%)
+         no tienen un solo vecino dentro de 5 km. */
+      var esRadio = !!(ref && ref.alcance === "radio");
+      var dondeCompiten = !ref ? "su mercado local"
+                        : ref.alcance === "radio"     ? "tu radio"
+                        : ref.alcance === "municipio" ? "el municipio de " + esc(ref.etiqueta)
+                        : ref.alcance === "estado"    ? esc(ref.etiqueta)
+                        :                               "el país";
+      var sinComparar = "con " + precios.length.toLocaleString("es-MX") +
+        " competidores en " + dondeCompiten;
       /* Sin periodo seleccionado el universo son todos los cortes cargados:
          nombrar una fecha ahí sería inventarla. */
       var encabeza = state.period
@@ -6434,7 +6459,19 @@ window.APP_CONFIG = {
       /* Recomendación: el ajuste mínimo para entrar al top 3 sin regalar
          centavos de más. Si ya estás ahí, se sugiere sostener. */
       var frase3, tono;
-      if (pos <= 3) {
+      if (!esRadio) {
+        /* Sin vecinos dentro del radio no existe un mercado de decisión
+           local. El "top 3" se calcularía sobre el municipio o el estado y
+           sugeriría, en pesos, bajar contra estaciones que no compiten por el
+           mismo automovilista: medido sobre el corte del 20 de diciembre, 729
+           estaciones recibían un ajuste de $1.01/L de mediana y hasta
+           $7.62/L. Se declara el alcance en lugar de recomendar. */
+        frase3 = "No hay otra estación dentro de " + RADIO_KM + " km: la comparación se hizo sobre " +
+          dondeCompiten + " (" + total.toLocaleString("es-MX") +
+          (total === 1 ? " estación" : " estaciones") + "), que no es tu mercado de decisión. " +
+          "Por eso no se sugiere un ajuste en centavos.";
+        tono = "";
+      } else if (pos <= 3) {
         var margenHolgura = precios.length >= 3 ? precios[2] - r[prod] : null;
         frase3 = "Ya estás en el top 3. " + (margenHolgura !== null && margenHolgura > 0.01
           ? "Tienes holgura de $" + margenHolgura.toFixed(2) + " por litro antes de salir del tercer lugar: " +
@@ -6456,7 +6493,8 @@ window.APP_CONFIG = {
       var pat = patronCompetencia(otros, prod);
       var frase4 = "";
       if (pat && pat.periodos >= 1 && pat.activos) {
-        frase4 = '<p class="briefing__linea briefing__linea--patron">Conducta del radio: <b>' +
+        frase4 = '<p class="briefing__linea briefing__linea--patron">Conducta en ' +
+          dondeCompiten + ": <b>" +
           pat.pct + "% de sus competidores</b> movió precio en " +
           pat.periodos + (pat.periodos === 1 ? " comparación" : " comparaciones") +
           " de un día al siguiente" +
@@ -7202,7 +7240,7 @@ window.APP_CONFIG = {
                 "promedio de " + ambitoTexto + " " + money(promedio) +
                 " · " + total.toLocaleString("es-MX") + " estaciones",
                 vsProm > 0 ? "alto" : "bajo") +
-        tarjeta("Margen proyectado", (delta >= 0 ? "+" : "−") + Math.abs(delta).toFixed(2) + " $/L",
+        tarjeta("Diferencial por litro", (delta >= 0 ? "+" : "−") + Math.abs(delta).toFixed(2) + " $/L",
                 delta === 0 ? "sin cambio respecto al precio actual"
                             : (delta > 0 ? "ganas" : "cedes") + " " + Math.abs(delta).toFixed(2) +
                               " por litro vendido frente al precio de hoy",

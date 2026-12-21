@@ -1,140 +1,108 @@
-LB GAS 23 - ENTREGA DEL LUNES 7 DE DICIEMBRE DE 2026
-====================================================
-Paquete: LBGAS23_auditoria_2026-12-07.zip   (el anterior fue el del 30 de noviembre)
-Base del clon: commit "Precios 2026-12-06" (2e93027), corte del 6 de diciembre.
+LB GAS 23 - ENTREGA DEL LUNES 21 DE DICIEMBRE DE 2026
+=====================================================
+Paquete: LBGAS23_auditoria_2026-12-21.zip
+Base del clon: commit "Precios 2026-12-20" (5f1f2fe), corte del 20 de diciembre.
+
+LEE ESTO PRIMERO
+----------------
+El paquete del 14 de diciembre NUNCA LLEGO A main. Se verifico hoy sobre el
+repositorio publicado: el index.html sigue diciendo "Margen proyectado" y
+"el movimiento del mercado en nacional", auditoria.py no trae ninguna de las
+cuatro comprobaciones nuevas, el workflow no tiene el cron de respaldo y este
+mismo LEEME seguia siendo el del 7 de diciembre.
+
+Es el error 18 otra vez, y en su forma peor: la auditoria mecanica reporto
+CERO CRITICOS, porque los centinelas que vigilan los errores 31 y 32 viajaban
+dentro del mismo ZIP que no se subio. Una comprobacion no puede vigilar el
+paquete que la transporta.
+
+ESTE PAQUETE TRAE LO DEL 14 Y LO DEL 21 JUNTO. Si subes esto, quedan al dia
+los dos lunes.
 
 QUE HAY QUE HACER
 -----------------
-Reemplazar en la RAIZ del repositorio los TRES archivos de este ZIP:
+Reemplazar en la RAIZ del repositorio:
 
     index.html
-    sw.js
     auditoria.py
+    sw.js
+    LEEME-ESTA-ENTREGA.txt
 
-El ZIP es PLANO: no trae carpeta envolvente. Si al descomprimir aparece una
-carpeta, sube el CONTENIDO, no la carpeta (error 2).
+Y el archivo del flujo, CON SU RUTA:
+
+    .github/workflows/actualizar-datos.yml
+
+OJO: los archivos y carpetas que empiezan con punto NO se suben arrastrandolos
+al navegador (error 2). Sube actualizar-datos.yml entrando a la carpeta
+.github/workflows dentro de GitHub y usando "Upload files" ahi, o con "Add file
+-> Create new file" escribiendo la ruta completa.
+
+El ZIP es PLANO salvo esa carpeta: no trae carpeta envolvente. Si al
+descomprimir aparece una, sube el CONTENIDO, no la carpeta.
 
 Nada que dar de baja en esta entrega: no hay ninguna linea de `git rm`.
 
+QUE TRAE, POR ARCHIVO
+---------------------
+index.html
+  - Error 31 (del 14 dic): la quinta tarjeta del simulador se llama
+    "Diferencial por litro" y ya no "Margen proyectado". Sin costo por litro
+    capturado no hay margen, hay diferencial (regla 1.4). No se toco un solo
+    calculo: es un cambio de cadena.
+  - Error 32 (del 14 dic): el patron semanal decia "el movimiento del mercado
+    EN NACIONAL". Ahora dice "a nivel nacional", y la otra oracion del mismo
+    panel -"En nacional no se detecta..."- tambien quedo corregida; esa
+    segunda no estaba en el paquete del 14.
+  - Error 33 (NUEVO, 21 dic): con una estacion sin un solo vecino dentro de
+    5 km, el briefing decia "competidores en tu radio" y "Conducta del radio"
+    sobre el municipio o el estado completo, y recomendaba en pesos un ajuste
+    para "entrar al top 3" de ese universo. Medido contra el corte del 20:
+    1,212 de 13,791 estaciones con Regular no tienen vecino en 5 km, y 729
+    recibian un ajuste de $1.01/L de mediana, hasta $7.62/L. Ahora el panel
+    nombra el ambito real y, cuando no hay radio, lo declara en lugar de
+    recomendar.
+
+auditoria.py
+  - 4 centinelas de forma nuevos (errores 31, 32, 33 y el cron de respaldo) y
+    4 patrones prohibidos.
+  - 3 comprobaciones MEDIDAS en el bloque FUNCIONAL: los rotulos del simulador
+    con el campo de costo vaciado a proposito, la oracion del patron semanal,
+    y el briefing con una estacion sin vecinos que Python elige midiendo
+    distancias.
+  - Bloque ENTREGA nuevo: compara la fecha que declara este LEEME contra la
+    del ultimo corte. Si el LEEME se queda atras mientras los cortes avanzan,
+    hubo paquetes que no llegaron. Es el unico reloj que sobrevive a la
+    trampa de arriba, porque el flujo diario lo mueve solo.
+
+.github/workflows/actualizar-datos.yml
+  - Cron de respaldo a las 22:00 UTC, el mismo dia UTC (del 14 dic). Un solo
+    intento diario no recupera un dia que GitHub descarta. La corrida es
+    idempotente: medido sobre los archivos reales, una segunda pasada con la
+    fecha ya cargada deja el mismo SHA-256.
+
+sw.js
+  - VERSION sube a lbgas23-v13. Eso compra el AVISO de version nueva a quien
+    tenga la PWA instalada, no la entrega: la entrega es subir estos archivos.
+
 QUE NO VIENE, Y POR QUE
 -----------------------
-No viajan historico.csv, movimientos.csv, fallback.csv, catalogo_estaciones.csv,
-conducta.csv, reporte_mercado.csv, historico.xlsx ni clientes/.
-Los dos primeros son irrecuperables y se ACUMULAN (regla 1.2 y error 13); los
-demas los regenera completos el corte diario.
+No vienen historico.csv ni movimientos.csv: son memoria larga e irrecuperable
+(regla 1.2), y un ZIP que los lleve congelados los regresa al pasado (error 13).
 
-denue.csv TAMPOCO viaja, y es deliberado: se comparo contra el del repositorio
-y NO cambio (10,655 filas, un permiso por fila, cruce a 31 m de mediana, 76 m
-el p90, 150 m el maximo). denue.csv solo viaja cuando cambia, porque nadie lo
-regenera.
+No vienen fallback.csv, catalogo_estaciones.csv, conducta.csv,
+reporte_mercado.csv, historico.xlsx ni clientes/: los regenera el corte diario.
 
-QUE CAMBIO
-----------
-1. index.html - ERROR 29 (nuevo, critico). La insignia de precio -"Precio
-   justo", "Cuartil alto", "Riesgo de exhibicion"- se calculaba a veces contra
-   el vecindario de OTRA estacion, a cientos de kilometros.
+No viene denue.csv: no cambio esta semana (10,655 filas, verificado hoy). Solo
+viaja cuando cambia, porque nadie mas lo regenera.
 
-   bandaLocal() memoriza las bandas de percentil en bandaCache con la llave
-   `etiqueta|producto|n`. En alcance "radio" la etiqueta es la MISMA cadena
-   para todo el pais -"5 km a la redonda"-, asi que la llave quedaba reducida
-   al numero de vecinos: 321 estaciones del corte del 6 de diciembre caen en
-   "5 km a la redonda|regular|8". La primera en pintarse dejaba su banda y
-   todas las demas recibian sus percentiles.
+COMO SABER QUE SI QUEDO
+-----------------------
+Despues de subir, en el repositorio en GitHub:
 
-   Medido sobre el corte del 6 de diciembre: 10,074 estaciones clasificadas
-   producian solo 308 llaves distintas. 8,995 de ellas (89.3%) recibian una
-   banda con numeros que no son los suyos y 4,770 (47.4%) cambiaban de
-   insignia por eso.
+  1. Busca "Diferencial por litro" en index.html: debe aparecer 1 vez.
+  2. Busca "Margen proyectado" en index.html: debe aparecer 0 veces.
+  3. Abre .github/workflows/actualizar-datos.yml: debe tener TRES crons,
+     incluido "0 22 * * *".
+  4. Este LEEME debe decir 21 DE DICIEMBRE DE 2026.
 
-   Medido en el navegador sobre 60 estaciones elegidas al azar:
-
-       antes:   22 de 60 insignias no corresponden al radio de su estacion
-       despues:  0 de 60
-
-   Dos casos concretos:
-     PL/4595 (Juarez, Chihuahua, $19.29) decia "Precio justo" cuando su radio
-       la pone en el 10% mas caro -"Riesgo de exhibicion"-.
-     PL/762  (Saltillo, Coahuila, $23.99) decia "Riesgo de exhibicion" cuando
-       su radio la pone en el 25% mas economico.
-
-   La insignia sale en tres sitios: la tabla del Explorador, la estacion de
-   referencia del panel del radio y cada uno de sus ~40 competidores.
-
-   Arreglo: la llave ahora IDENTIFICA el universo en vez de describirlo
-   (funcion nueva llaveUniverso): radio -> permiso de la estacion;
-   municipio -> (estado)»(municipio), que es la leccion del error 25;
-   estado -> estado; nacional -> MX.
-
-2. index.html - ERROR 30 (nuevo, critico). Los dos selectores geograficos.
-
-   (a) El selector de municipio identificaba la plaza por su NOMBRE, y
-       coincideGeo filtra por ese nombre. A nivel nacional "Juarez" era UNA
-       opcion que entregaba las 232 estaciones de los cuatro municipios
-       homonimos: Chihuahua 185, Nuevo Leon 43, Chiapas 3, Michoacan 1.
-       El Explorador rotulaba "232 estaciones listadas · Juarez", el riel
-       "Brecha $6.20 entre 231 estaciones" como si fuera una plaza, y el
-       precio mas bajo ($18.39, Chihuahua) y el mas alto ($24.59, Nuevo Leon)
-       de la supuesta plaza estaban en estados distintos. 103 nombres de
-       municipio existen en dos o mas entidades y 2,583 estaciones del corte
-       (18.7%) viven en uno de ellos; ademas, la lista escondia 137 plazas que
-       no habia forma de aislar (1,405 nombres para 1,542 plazas reales).
-
-       Es el error 25 en el control de navegacion. Ya estaba cerrado en la
-       comparativa y en los chips de plaza; faltaba aqui.
-
-       Despues: cuatro opciones -"Juarez, Chihuahua", "Juarez, Nuevo Leon",
-       "Juarez, Chiapas", "Juarez, Michoacan"- que entregan 185, 43, 3 y 1, y
-       cada una una sola entidad. Al elegir una plaza se fija tambien su
-       estado, que es lo que aplicarPlaza ya hacia.
-
-   (b) Las etiquetas de los dos selectores contaban REGISTROS sobre
-       state.rows, que son los 7 cortes:
-
-           "Sin ubicacion (147)"     -> el clic entrega 21 estaciones
-           "Sin municipio (5,259)"   -> el clic entrega 752 estaciones
-           en Baja California Sur, "Sin municipio (602)" -> 86 estaciones
-
-       Factor 7.00 exacto. Es el de los errores 6, 15, 18, 21, 22, 24, 26 y
-       27, por octava vez, ahora en un control de navegacion -que tambien hace
-       una promesa numerica, error 25-. Despues: "(21)" y "(752 estaciones)",
-       y el clic entrega esas mismas.
-
-3. auditoria.py - comprobaciones nuevas, atadas a los dos errores:
-     · 6 centinelas (2 del error 29, 4 del error 30);
-     · bloque FUNCIONAL: Python elige 10 estaciones que comparten numero de
-       vecinos con otra de clase distinta -el caso que PUEDE fallar, leccion
-       del error 28- y compara la insignia que el navegador pinto contra el
-       percentil que Python calcula sobre el radio real de esa estacion;
-     · bloque FUNCIONAL: Python elige las tres plazas homonimas con mas
-       parque, la sonda las selecciona en el tablero y se exige que el clic
-       entregue el parque que la opcion promete y UNA sola entidad. Si el
-       selector solo ofrece el nombre suelto -que es el defecto- la sonda lo
-       mide igual, para que la comprobacion no se salte el caso roto.
-     · bloque FISCAL nuevo (el candado que quedo pendiente el 30 de
-       noviembre): recorre TODO lo publicable -no una lista fija de nombres,
-       que es la trampa de los errores 19 y 20- y busca la FORMA de una CLABE,
-       de un RFC de persona fisica y de una cuenta NN-NNNNNNNN-N. Por forma,
-       nunca por valor: guardar el hash del valor real seria peor.
-       Probado en los dos sentidos: 0 hallazgos sobre los 66 archivos
-       publicables de la raiz, y 3 de 3 sobre un arbol de prueba sembrado.
-
-4. sw.js - VERSION a lbgas23-v12, para que el tablero avise de la version
-   nueva. Sube el AVISO, no la entrega: con stale-while-revalidate el usuario
-   recibe el archivo nuevo en la segunda visita.
-
-UNA ALERTA ESPERADA DESPUES DE SUBIR ESTE ZIP
----------------------------------------------
-Al subir solo la raiz, el arbol queda con sw.js en dos versiones: v12 en la
-raiz y v11 en clientes/. auditoria.py lo reporta como ALERTA -no critico- y lo
-explica. La primera corrida del flujo diario regenera clientes/ con
-preparar_cliente.py, que copia sw.js, y la alerta se cierra sola.
-Si al dia siguiente sigue mixta, el paso de regenerar instancias esta fallando.
-
-VERIFICACION DE ESTA ENTREGA
-----------------------------
-    python3 auditoria.py .
-
-Sobre el arbol de esta entrega: 0 criticos, 1 alerta (la de sw.js de arriba),
-6 avisos, 37 comprobaciones en verde. El bloque FUNCIONAL si corrio.
-Sobre el clon SIN arreglar, la misma auditoria sale con 9 criticos: los 6
-centinelas y las 3 mediciones nuevas. Se probo en los dos sentidos.
+Si el lunes que viene el bloque ENTREGA de la auditoria sale en verde, llego.
