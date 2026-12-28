@@ -1,6 +1,6 @@
 # Subcuentas activas
 
-Corte del 2026-12-27 · 3 de 15 subcuentas contratadas
+Corte del 2026-12-28 · 3 de 15 subcuentas contratadas
 
 | Cliente | Estación | Plaza | Radio datos | Estaciones |
 |---|---|---|---|---|
