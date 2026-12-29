@@ -54,7 +54,7 @@ error instead of running the query, so an autonomous agent can never overspend y
 The endpoint is Streamable HTTP. Authenticate with your Apify API token as a Bearer token.
 
 ```
-https://mibaowlaw--mexico-gas-prices-mcp.apify.actor/mcp
+https://RmCc6uGtDUlsfdHZW.apify.actor/mcp
 ```
 
 **Claude Desktop / Claude Code / Cursor** (`mcpServers` config):
@@ -64,7 +64,7 @@ https://mibaowlaw--mexico-gas-prices-mcp.apify.actor/mcp
   "mcpServers": {
     "mexico-gas-prices": {
       "type": "http",
-      "url": "https://mibaowlaw--mexico-gas-prices-mcp.apify.actor/mcp",
+      "url": "https://RmCc6uGtDUlsfdHZW.apify.actor/mcp",
       "headers": { "Authorization": "Bearer <YOUR_APIFY_TOKEN>" }
     }
   }
@@ -75,7 +75,7 @@ https://mibaowlaw--mexico-gas-prices-mcp.apify.actor/mcp
 
 ```bash
 claude mcp add --transport http mexico-gas-prices \
-  https://mibaowlaw--mexico-gas-prices-mcp.apify.actor/mcp \
+  https://RmCc6uGtDUlsfdHZW.apify.actor/mcp \
   --header "Authorization: Bearer $APIFY_TOKEN"
 ```
 
@@ -85,7 +85,7 @@ claude mcp add --transport http mexico-gas-prices \
 from fastmcp import Client
 from fastmcp.client.auth import BearerAuth
 
-async with Client("https://mibaowlaw--mexico-gas-prices-mcp.apify.actor/mcp", auth=BearerAuth(APIFY_TOKEN)) as c:
+async with Client("https://RmCc6uGtDUlsfdHZW.apify.actor/mcp", auth=BearerAuth(APIFY_TOKEN)) as c:
     r = await c.call_tool("find_cheapest_fuel_near", {"latitude": 20.6736, "longitude": -103.344, "fuel": "diesel"})
     print(r.structured_content)
 ```
@@ -163,6 +163,18 @@ regular-gasoline stations in Jalisco.
   needs SENER wholesale (TAR) prices.
 - Sources are 100% public Mexican government open data (CNE and INEGI). The data has no personal information beyond
   the official public permit register.
+
+## More Mexico data Actors by the same developer
+
+| Actor | Source | Best for | Price |
+|---|---|---|---|
+| **[Mexico SAT 69-B EFOS Blacklist Checker](https://apify.com/mibaowlaw/mx-sat-69b-checker)** | SAT (Art. 69-B CFF) | RFC compliance, KYC, supplier due diligence | `$5.00 / 1,000` checks |
+| **[Mexico DOF Intelligence Scraper](https://apify.com/mibaowlaw/mx-dof-intelligence-scraper)** | Diario Oficial de la Federación | Daily regulatory monitoring & clean Markdown for RAG | `$10.00 / 1,000` documents |
+| **[Mexico Gas Prices API (CNE)](https://apify.com/mibaowlaw/mx-fuel-prices-cne)** | CNE (ex-CRE) Open Data | Current Magna, Premium & Diesel prices by GPS radius or state | `$2.00 / 1,000` stations |
+| **[Mexico Government Tenders API (ComprasMX)](https://apify.com/mibaowlaw/mx-comprasmx-tenders-scraper)** | ComprasMX Open Data | Federal *licitaciones públicas*, CUCoP codes & deadlines | `$15.00 / 1,000` tenders |
+| **[Mexico Trademark Search API (IMPI)](https://apify.com/mibaowlaw/mx-impi-trademark-monitor)** | IMPI Marcanet 2.0 | Brand clearance, Nice class lookup & expiration tracking | `$20.00 / 1,000` records |
+| **[Mexico B2B Leads API (INEGI DENUE)](https://apify.com/mibaowlaw/mx-inegi-denue-prospector)** | INEGI DENUE (5M+ businesses) | B2B prospecting by SCIAN activity, state or GPS radius | `$3.00 / 1,000` leads |
+| **[Home Depot Mexico Scraper & API](https://apify.com/mibaowlaw/home-depot-mexico-mcp-server-prices-stock-by-store-deals)** | homedepot.com.mx public catalog | Prices, promotions and stock by store | `$2.00 / 1,000` products |
 
 ## Run it yourself
 
