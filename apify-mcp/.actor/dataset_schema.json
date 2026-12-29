@@ -1,0 +1,180 @@
+{
+    "$schema": "https://apify.com/schemas/v1/dataset.ide.json",
+    "actorSpecification": 1,
+    "fields": {
+        "type": "object",
+        "properties": {
+            "permit": {
+                "type": "string",
+                "description": "CNE/CRE fuel retail permit (unique station id)"
+            },
+            "name": {
+                "type": "string",
+                "description": "Legal name (razón social)"
+            },
+            "commercial_name": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "INEGI DENUE storefront name"
+            },
+            "brand": {
+                "type": [
+                    "string",
+                    "null"
+                ]
+            },
+            "address": {
+                "type": [
+                    "string",
+                    "null"
+                ]
+            },
+            "postal_code": {
+                "type": [
+                    "string",
+                    "null"
+                ]
+            },
+            "municipality": {
+                "type": [
+                    "string",
+                    "null"
+                ]
+            },
+            "state": {
+                "type": [
+                    "string",
+                    "null"
+                ]
+            },
+            "region": {
+                "type": [
+                    "string",
+                    "null"
+                ]
+            },
+            "latitude": {
+                "type": [
+                    "number",
+                    "null"
+                ]
+            },
+            "longitude": {
+                "type": [
+                    "number",
+                    "null"
+                ]
+            },
+            "distance_km": {
+                "type": [
+                    "number",
+                    "null"
+                ],
+                "description": "Distance from the search point"
+            },
+            "regular": {
+                "type": [
+                    "number",
+                    "null"
+                ],
+                "description": "Regular / Magna MXN per liter"
+            },
+            "premium": {
+                "type": [
+                    "number",
+                    "null"
+                ],
+                "description": "Premium MXN per liter"
+            },
+            "diesel": {
+                "type": [
+                    "number",
+                    "null"
+                ],
+                "description": "Diesel MXN per liter"
+            },
+            "change_7d": {
+                "type": [
+                    "number",
+                    "null"
+                ],
+                "description": "Change of the selected fuel over the last 7 daily cuts, MXN"
+            },
+            "snapshot_at": {
+                "type": "string",
+                "description": "CNE daily cut, ISO 8601 UTC-6"
+            }
+        },
+        "required": [
+            "permit",
+            "name",
+            "snapshot_at"
+        ]
+    },
+    "views": {
+        "overview": {
+            "title": "Stations and prices",
+            "transformation": {
+                "fields": [
+                    "permit",
+                    "commercial_name",
+                    "name",
+                    "municipality",
+                    "state",
+                    "distance_km",
+                    "regular",
+                    "premium",
+                    "diesel",
+                    "change_7d",
+                    "snapshot_at"
+                ]
+            },
+            "display": {
+                "component": "table",
+                "properties": {
+                    "permit": {
+                        "label": "CNE permit"
+                    },
+                    "commercial_name": {
+                        "label": "Storefront"
+                    },
+                    "name": {
+                        "label": "Legal name"
+                    },
+                    "municipality": {
+                        "label": "Municipality"
+                    },
+                    "state": {
+                        "label": "State"
+                    },
+                    "distance_km": {
+                        "label": "Km",
+                        "format": "number"
+                    },
+                    "regular": {
+                        "label": "Regular",
+                        "format": "number"
+                    },
+                    "premium": {
+                        "label": "Premium",
+                        "format": "number"
+                    },
+                    "diesel": {
+                        "label": "Diesel",
+                        "format": "number"
+                    },
+                    "change_7d": {
+                        "label": "7d change",
+                        "format": "number"
+                    },
+                    "snapshot_at": {
+                        "label": "CNE cut",
+                        "format": "text"
+                    }
+                }
+            }
+        }
+    }
+}

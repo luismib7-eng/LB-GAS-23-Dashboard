@@ -1,0 +1,81 @@
+{
+    "title": "Mexico Gas Prices (CNE) - batch run input",
+    "description": "Used only for normal (non-MCP) runs that export one station search to the dataset. MCP clients connect to the Standby URL /mcp and pass arguments per tool call instead. With no input, the run exports the cheapest regular (Magna) gasoline stations in Jalisco, Mexico.",
+    "type": "object",
+    "schemaVersion": 1,
+    "properties": {
+        "latitude": {
+            "title": "Latitude (Mexico)",
+            "type": "number",
+            "description": "WGS84 latitude of the search center in Mexico, e.g. 20.6736 for Guadalajara. When latitude and longitude are set, the run returns the cheapest CNE-priced gas stations within radiusKm and ignores state/municipality/query.",
+            "editor": "number"
+        },
+        "longitude": {
+            "title": "Longitude (Mexico)",
+            "type": "number",
+            "description": "WGS84 longitude of the search center in Mexico, e.g. -103.3440.",
+            "editor": "number"
+        },
+        "radiusKm": {
+            "title": "Radius (km)",
+            "type": "number",
+            "description": "Search radius around latitude/longitude, in kilometers (Haversine distance).",
+            "default": 5,
+            "minimum": 0.5,
+            "maximum": 50,
+            "editor": "number"
+        },
+        "state": {
+            "title": "Mexican state",
+            "type": "string",
+            "description": "Mexican state (entidad federativa) such as Jalisco, Nuevo León, CDMX or Estado de México. Accents and case are ignored. Defaults to Jalisco when no coordinates, query or postal code are given.",
+            "editor": "textfield",
+            "prefill": "Jalisco"
+        },
+        "municipality": {
+            "title": "Municipality",
+            "type": "string",
+            "description": "Municipality (municipio) in Mexico, e.g. Zapopan. Combine with state for homonyms such as Juárez.",
+            "editor": "textfield"
+        },
+        "postalCode": {
+            "title": "Postal code (CP)",
+            "type": "string",
+            "description": "5-digit Mexican postal code (código postal) from the INEGI DENUE match of each station.",
+            "editor": "textfield"
+        },
+        "query": {
+            "title": "Station name, brand or CNE permit",
+            "type": "string",
+            "description": "Free text over legal name (razón social), INEGI DENUE storefront name, brand and address, or an exact CNE/CRE permit such as PL/1234/EXP/ES/2015.",
+            "editor": "textfield"
+        },
+        "fuel": {
+            "title": "Fuel",
+            "type": "string",
+            "description": "Fuel used to sort by price: regular (Magna), premium or diesel. All three prices are always returned.",
+            "enum": [
+                "regular",
+                "premium",
+                "diesel"
+            ],
+            "enumTitles": [
+                "Regular (Magna)",
+                "Premium",
+                "Diesel"
+            ],
+            "default": "regular",
+            "editor": "select"
+        },
+        "maxItems": {
+            "title": "Max stations",
+            "type": "integer",
+            "description": "Maximum number of stations pushed to the dataset (each one is a charged station-result event).",
+            "default": 100,
+            "minimum": 1,
+            "maximum": 5000,
+            "editor": "number"
+        }
+    },
+    "required": []
+}

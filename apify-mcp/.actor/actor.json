@@ -1,0 +1,22 @@
+{
+    "$schema": "https://apify.com/schemas/v1/actor.ide.json",
+    "actorSpecification": 1,
+    "name": "mexico-gas-prices-mcp",
+    "title": "Mexico Gas Prices API & MCP Server (CNE Gasolina)",
+    "description": "Official daily gas prices in Mexico for about 13,800 stations: regular (Magna), premium and diesel from CNE (ex-CRE). Find the cheapest gasolina near any point, compare cities and states, and track price changes. MCP server for Claude, ChatGPT and Cursor, or export to JSON, CSV and Excel.",
+    "version": "1.0",
+    "buildTag": "latest",
+    "usesStandbyMode": true,
+    "webServerMcpPath": "/mcp",
+    "minMemoryMbytes": 256,
+    "maxMemoryMbytes": 1024,
+    "meta": {
+        "generatedBy": "Claude Code with Claude Opus 5.5"
+    },
+    "input": "./input_schema.json",
+    "output": "./output_schema.json",
+    "storages": {
+        "dataset": "./dataset_schema.json"
+    },
+    "dockerfile": "../Dockerfile"
+}

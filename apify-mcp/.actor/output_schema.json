@@ -1,0 +1,12 @@
+{
+    "$schema": "https://apify.com/schemas/v1/output.ide.json",
+    "actorOutputSchemaVersion": 1,
+    "title": "Mexico gas prices output",
+    "properties": {
+        "stations": {
+            "type": "string",
+            "title": "Gas stations with CNE prices (batch runs)",
+            "template": "{{links.apiDefaultDatasetUrl}}/items"
+        }
+    }
+}
