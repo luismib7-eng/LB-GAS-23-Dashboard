@@ -1,184 +1,94 @@
-LB GAS 23 - ENTREGA DEL LUNES 21 DE DICIEMBRE DE 2026
+LB GAS 23 - ENTREGA DEL LUNES 28 DE DICIEMBRE DE 2026
 =====================================================
-Paquete: LBGAS23_tablero_2026-12-21.zip
-Base del clon: commit "Precios 2026-12-20" (5f1f2fe), corte del 20 de diciembre.
+Paquete: LBGAS23_tablero_2026-12-28_rev30dic.zip
+Base del clon: commit "Precios 2026-12-28" (ad706d7).
+REVALIDADO el 30 de diciembre contra el commit "Precios 2026-12-30" (254a41a).
 
-OJO: ESTE PAQUETE SUSTITUYE AL QUE SE ENTREGO MAS TEMPRANO HOY
---------------------------------------------------------------
-Hoy se entregaron DOS paquetes. Este es el bueno: trae todo lo del primero
-(LBGAS23_auditoria_2026-12-21.zip) mas el trabajo que estaba programado para
-el 28 de diciembre y el 4 de enero. Si ya subiste el primero, sube este
-encima: no se pierde nada. Si no lo subiste, ignoralo y sube solo este.
+REVALIDACION DEL 30 DE DICIEMBRE
+---------------------------------
+Entre el 28 y el 30 de diciembre el repositorio SOLO cambio en archivos de
+datos -fallback, conducta, historico, movimientos, reporte_mercado, el xlsx y
+clientes/-. index.html, auditoria.py y el workflow NO se tocaron, asi que este
+paquete aplica limpio sobre main de hoy sin rebase.
 
-LO PRIMERO, Y ES LA RAZON DE LA ENTREGA DOBLE
-----------------------------------------------
-El paquete del 14 de diciembre NUNCA LLEGO A main. Verificado hoy sobre el
-repositorio publicado: index.html seguia diciendo "Margen proyectado" y "el
-movimiento del mercado en nacional", auditoria.py no traia ninguna de las
-cuatro comprobaciones nuevas, el workflow no tenia el cron de respaldo y el
-LEEME de la raiz seguia siendo el del 7 de diciembre.
+Auditoria completa vuelta a correr sobre el corte del 30 de diciembre con los
+dos arreglos puestos: 0 criticos, 1 alerta (el hueco del 9 de diciembre), 46 en
+verde. Las sondas de los dos errores nuevos siguen en verde con datos frescos:
+  - geografico: los 5 controles entregan el parque que prometen
+  - regiones:   las 8 regiones suman 13,773 estaciones, dentro de las 13,853
+                del Explorador (antes del arreglo habrian sumado ~96,000)
 
-La auditoria mecanica reporto CERO CRITICOS, porque los centinelas que
-vigilan los errores 31 y 32 viajaban dentro del mismo ZIP que no se subio.
-Una comprobacion no puede vigilar el paquete que la transporta. Por eso este
-paquete trae el bloque ENTREGA, que compara la fecha de este LEEME contra la
-del ultimo corte: dos relojes independientes, y el segundo lo mueve el flujo
-diario, no una entrega.
+EL WORKFLOW NO SE TOCA, Y ES A PROPOSITO
+-----------------------------------------
+Este paquete no necesita ningun cambio en actualizar-datos.yml. El archivo del
+repositorio es identico al que se auditó el 28 y hace lo que debe: cron diario
+13:00 UTC, semanal 14:00 UTC los lunes y respaldo 22:00 UTC. Tocarlo sin una
+medicion que lo justifique es como se meten regresiones.
+
+LO PRIMERO: EL PAQUETE DEL 21 SI LLEGO
+---------------------------------------
+El bloque ENTREGA que viajo en el paquete del 21 salio EN VERDE esta manana:
+"entrega del 2026-12-21, corte del 2026-12-28, 7 dias de distancia". Los dos
+relojes independientes funcionan. Los 60 centinelas del 21 estan vivos en el
+codigo publicado y ninguno de los 14 patrones prohibidos reaparecio.
+
+QUE TRAE ESTA ENTREGA: DOS ERRORES NUEVOS, 34 Y 35
+---------------------------------------------------
+ERROR 34 - "Sin municipio (755 estaciones)" y el clic entregaba 754.
+  Los dos selectores geograficos contaban permisos unicos sobre state.rows,
+  que son los 7 cortes de la ventana, mientras el clic entrega el corte
+  SELECCIONADO. La correccion del error 30b dejo de contar registros pero no
+  cambio de universo. Ahora cuentan sobre periodRows() y cambiar de corte
+  reconstruye los selectores.
+  Medido: la opcion decia 755 / el clic 754  ->  754 / 754.
+  Con "todos los periodos": 755 / 755.
+
+ERROR 35 - "Quien es Quien / Por region" contaba REGISTROS bajo el rotulo
+  ESTACIONES. Con "todos los periodos" la columna decia 14,379 en el Noroeste
+  donde hay 2,054, y 96,379 en total donde hay 13,772. Factor 7.00, el de los
+  errores 6, 15, 18, 21, 22, 24, 26, 27 y 30, por decima vez.
+  renderProfeco recibe los varios cortes A PROPOSITO -renderDinamica mide el
+  movimiento ENTRE cortes- y se los pasaba tal cual a sus TRES pestanas. Las
+  otras dos no miden movimiento: son fotos. Ahora colapsan adentro.
+  Medido: 96,379 -> 13,772, y el promedio por operador dejo de pesar siete
+  veces a la estacion que aparece en los 7 cortes.
+
+Y UNA CEGUERA DEL PROPIO AUDITOR, CERRADA
+------------------------------------------
+El bloque CAMINOS dio VERDE sobre el archivo roto. Seguia UN salto: miraba el
+argumento literal de la llamada. renderProfeco(scoped()) reenviaba sus cortes
+a renderRegiones(rows) -un identificador pelado- y el bloque no veia nada.
+Ahora sigue UN salto mas, y solo uno: si el argumento es un PARAMETRO de la
+funcion que envuelve la llamada y esa funcion recibe un conjunto crudo, lo
+reporta. Probado en los dos sentidos: 2 criticos sobre el roto, 0 sobre este.
+
+VERIFICACION EN LOS DOS SENTIDOS
+---------------------------------
+Sobre una copia con los dos arreglos revertidos: 9 CRITICOS
+  (5 centinelas perdidos, 2 patrones prohibidos, la sonda medida de regiones
+   y la sonda geografica que ya existia).
+Sobre este paquete: 0 criticos, 1 alerta (el hueco del 9 de diciembre, ya
+  documentado), 6 avisos, 46 en verde.
+Centinelas: 60 -> 65.  index.html: 1,004 KB -> 1,006 KB.
 
 QUE HAY QUE HACER
 -----------------
 Reemplazar en la RAIZ del repositorio:
-
     index.html
     auditoria.py
-    sw.js
-    LEEME-ESTA-ENTREGA.txt
 
-Y el archivo del flujo, CON SU RUTA:
+Nada mas. No hay archivos que dar de baja, no se toca el workflow y
+denue.csv no cambio (10,655 filas, mismo cruce uno a uno).
+NO subas fallback.csv, catalogo_estaciones.csv, conducta.csv,
+reporte_mercado.csv, historico.csv, movimientos.csv, historico.xlsx ni
+clientes/: esos los regenera el corte diario.
 
-    .github/workflows/actualizar-datos.yml
-
-OJO: los archivos y carpetas que empiezan con punto NO se suben
-arrastrandolos al navegador (error 2). Sube actualizar-datos.yml entrando a
-la carpeta .github/workflows dentro de GitHub y usando "Upload files" ahi, o
-con "Add file -> Create new file" escribiendo la ruta completa.
-
-El ZIP es PLANO salvo esa carpeta. Nada que dar de baja: no hay `git rm`.
-
-QUE TRAE, POR BLOQUE
---------------------
-
-A) CORRECCIONES (lo del 14 y lo del 21)
-
-  Error 31 - La quinta tarjeta del simulador se llama "Diferencial por litro"
-  y ya no "Margen proyectado". Sin costo por litro capturado no hay margen,
-  hay diferencial (regla 1.4). No se toco un solo calculo.
-
-  Error 32 - El patron semanal decia "el movimiento del mercado EN NACIONAL".
-  Ahora dice "a nivel nacional". La SEGUNDA oracion del mismo panel -"En
-  nacional no se detecta..."- tambien quedo corregida; esa no venia en el
-  paquete del 14.
-
-  Error 33 (NUEVO) - Con una estacion sin un solo vecino en 5 km, el briefing
-  decia "competidores en tu radio" y "Conducta del radio" sobre el municipio o
-  el estado completo, y recomendaba en pesos bajar para "entrar al top 3" de
-  ese universo. Medido contra el corte del 20: 1,212 de 13,791 estaciones con
-  Regular no tienen vecino en 5 km, y 729 recibian un ajuste de $1.01/L de
-  mediana, hasta $7.62/L. Ahora el panel nombra el ambito real y, cuando no
-  hay radio, lo declara en lugar de recomendar.
-
-B) ARRANQUE EN DOS TIEMPOS
-
-  El tablero pinta con el ultimo corte -13,846 filas, el 14.3% del archivo- y
-  parsea los otros seis en segundo plano. Y el padron ahora se descarga EN
-  PARALELO con el catalogo, el DENUE y la conducta: estaban encadenados, asi
-  que fallback.csv no empezaba a bajar hasta que los tres terminaran.
-
-  Medido hoy sobre el corte del 20, en este contenedor:
-
-      datos en pantalla      7.4-7.9 s  ->  4.3-4.7 s
-      fallback.csv se pide    0.90 s    ->  0.23 s
-      con red a 25 Mbps       7.88 s    ->  7.39 s
-      los 7 cortes completos  7.47 s    ->  9.33 s  (en segundo plano)
-
-  HONESTIDAD SOBRE ESTA MEDICION: es un contenedor de escritorio sobre
-  localhost. Con la red limitada a 25 Mbps la ganancia se encoge a medio
-  segundo, porque ahi manda la descarga de 15.2 MB y no el parseo. El
-  siguiente paso real es bajar MENOS, no parsear mas rapido, y eso toca el
-  ETL. Un telefono con la PWA instalada sigue sin medirse.
-
-  Mientras carga el segundo tiempo el selector dice "Cortes anteriores
-  (cargando...)" y la dinamica dice que esta cargando, en vez de mostrar su
-  estado vacio: un panel que explica una ausencia de datos cuando lo que pasa
-  es que todavia no llegan es un cero que se lee como dato.
-
-C) MAPA DE CENTAVOS DEL RADIO (panel nuevo, dentro de Competidores directos)
-
-  Cuantos competidores hay en cada precio exacto, con tu peldano marcado.
-  Nombra DOS peldanos, y esa es la razon de ser del panel: el mas CERCANO por
-  debajo (el ajuste mas barato) y el mas POBLADO (el que mueve el lugar).
-
-  Medido en Guadalajara sobre PL/9496: bajar $0.60 rebasa a 2 competidores;
-  bajar $0.61 rebasa a 47. Los 19 peldanos que pinta coinciden uno a uno con
-  el recalculo en Python contra fallback.csv.
-
-D) "SIN COMPETENCIA EN 5 KM" DEJA DE SER UN HUECO
-
-  1,198 estaciones de Regular (8.7%) y 1,208 de diesel (11.6%) no tienen un
-  solo competidor en 5 km; unas 100 en Jalisco. Antes el panel se disculpaba.
-  Ahora dice a que distancia esta el competidor mas cercano, que publica y
-  cuanta diferencia le llevas. Verificado contra Python: Guazapares, Chihuahua
-  -> 24.7 km, $27.00, -$1.00.
-
-E) HOJA DE IMPRESION / PDF
-
-  @media print dentro del propio archivo, sin libreria. Boton "Imprimir /
-  Guardar como PDF" en DOS puntos de entrada y solo dos: Mis estaciones y
-  Competidores directos. Encabezado con producto, fecha del corte y plaza
-  identificada por (municipio, entidad). Pie con la fuente y, textual:
-
-      "No estima margenes de terceros ni accede a informacion volumetrica de
-       ninguna estacion."
-
-  El alcance degradado se declara en el pie. La tabla impresa se acota a la
-  referencia mas 20 competidores y el recorte SE DECLARA, con el total y el
-  recordatorio de que el CSV trae todos. Verificado: 3 paginas la hoja del
-  radio con 74 competidores, 1 pagina la de Mis estaciones, y ninguna arrastra
-  el resto del tablero.
-
-F) TRES ARREGLOS CHICOS
-
-  - La tendencia declara los dias sin publicacion. El eje es categorico: el 8
-    y el 10 de diciembre quedaban pegados como si fueran dias seguidos. Ahora
-    el subtitulo dice "123 cortes - 1 dia sin publicacion (09 dic 2026), que
-    el eje no separa".
-  - La insignia lleva su muestra a la vista ("Riesgo de exhibicion - n=85"),
-    no solo en el tooltip: en celular no hay hover.
-  - El CSV del radio trae cuatro columnas nuevas: Insignia, Ambito de la
-    insignia, Muestra de la insignia y Percentil dentro del radio de la
-    referencia.
-
-G) LOS DOS BORDES QUE QUEDABAN DEL PANEL DEL RADIO
-
-  Los dos quedaron VERIFICADOS, no cambiados: el codigo ya estaba bien.
-  - Coordenada compartida exacta (error 23): hoy son 3 coordenadas y 6
-    estaciones. Censado en el mapa: UN marcador por coordenada, mas grande, y
-    su globo nombra a las dos. Ninguna queda inalcanzable.
-  - Municipio de una sola estacion (error 24): el umbral m.n >= 2 se respeta;
-    Bolanos, Jalisco cae a entidad y el panel lo declara.
-
-  De paso se quito una cifra fija que envejecio dentro de un comentario del
-  codigo ("hoy son 4 coordenadas y 8 estaciones"; hoy son 3 y 6). El conteo
-  ahora lo recalcula la auditoria cada semana.
-
-H) AUDITORIA
-
-  auditoria.py pasa de 46 a 60 centinelas, con 6 patrones prohibidos nuevos
-  (incluidas dos librerias de PDF, que la hoja no debe usar). Comprobaciones
-  MEDIDAS nuevas: los rotulos del simulador con el costo vaciado a proposito,
-  la oracion del patron semanal, el briefing con una estacion sin vecinos, la
-  suma de los peldanos del mapa de centavos contra el conteo del panel, el
-  aislamiento y el pie de la hoja de impresion, y el censo de las coordenadas
-  compartidas. Mas el bloque ENTREGA.
-
-QUE NO VIENE, Y POR QUE
------------------------
-No vienen historico.csv ni movimientos.csv: memoria larga e irrecuperable
-(regla 1.2); un ZIP que los lleve congelados los regresa al pasado (error 13).
-No vienen fallback.csv, catalogo_estaciones.csv, conducta.csv,
-reporte_mercado.csv, historico.xlsx ni clientes/: los regenera el corte diario.
-No viene denue.csv: no cambio esta semana (10,655 filas, verificado hoy).
-
-COMO SABER QUE SI QUEDO
------------------------
-En el repositorio, despues de subir:
-
-  1. "Diferencial por litro" en index.html: 1 vez. "Margen proyectado": 0.
-  2. "Mapa de centavos del radio" en index.html: aparece.
-  3. .github/workflows/actualizar-datos.yml con TRES crons, incluido "0 22 * * *".
-  4. Este LEEME debe decir 21 DE DICIEMBRE DE 2026.
-
-Y en el tablero publicado: abre Competidores directos, elige una estacion de
-Guadalajara y mira que aparezca la tira de peldanos con tu precio marcado.
-
-Si el lunes que viene el bloque ENTREGA sale en verde, llego.
+QUE VIGILAR EL LUNES 4 DE ENERO
+--------------------------------
+1. Que el bloque ENTREGA siga en verde: dira "entrega del 2026-12-28".
+2. El cumplimiento del tope en Regular viene subiendo: 14.1% por encima de
+   $24.00 el 14 de diciembre, 16.8% hoy. Y el IEPS sube el 1 de enero de 2027
+   (Magna 6.9593 $/L). Si el porcentaje por encima del tope salta de golpe la
+   primera semana de enero, NO es un defecto del tablero.
+3. El piso de depuracion ($15.00) sigue a 94 centavos del minimo real
+   observado ($15.94). El alza del IEPS lo aleja, no lo acerca.

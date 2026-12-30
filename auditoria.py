@@ -214,6 +214,18 @@ DEBE_EXISTIR = [
      "la muestra de la insignia, visible y no solo en el tooltip"),
     ("index.html", "Percentil dentro del radio de la referencia", 0,
      "las columnas de clasificacion en el CSV del radio"),
+    # ---- ERROR 34 (28 de diciembre de 2026) ----
+    ("index.html", "var estados = {}, sinUbicSet = {};\n    periodRows().forEach", 34,
+     "el rotulo de 'Sin ubicacion' cuenta sobre el corte que el clic entrega"),
+    ("index.html", "var pares = {}, sinMuniSet = {};\n    periodRows().forEach", 34,
+     "el rotulo de 'Sin municipio' cuenta sobre el corte que el clic entrega"),
+    ("index.html", "buildGeoSelects();\n      render();", 34,
+     "cambiar de corte reconstruye los selectores geograficos"),
+    # ---- ERROR 35 (28 de diciembre de 2026) ----
+    ("index.html", "var rows = unicas(rows || []);\n    var prod = state.product;\n    var grupos = {};", 35,
+     "renderRegiones colapsa registros a estaciones adentro"),
+    ("index.html", "var rows = unicas(rows || []);\n    destroy(\"marcas\");", 35,
+     "renderMarcasChart promedia sobre estaciones, no sobre registros"),
 ]
 
 #  Nota del 16 de noviembre de 2026 (error 24). Se intentó poner
@@ -252,6 +264,12 @@ NO_DEBE_EXISTIR = [
     # que debe abrir como archivo estatico.
     ("index.html", "html2pdf", 0, "libreria de PDF: la hoja va con @media print"),
     ("index.html", "jsPDF", 0, "idem"),
+    # ERROR 34. Los dos selectores geograficos contaban permisos unicos sobre
+    # los 7 cortes de la ventana mientras el clic entregaba el corte vigente.
+    ("index.html", "var estados = {}, sinUbicSet = {};\n    state.rows.forEach", 34,
+     "el rotulo contaba sobre la ventana entera y el clic entregaba un corte"),
+    ("index.html", "var pares = {}, sinMuniSet = {};\n    state.rows.forEach", 34,
+     "idem, en el selector de municipio"),
     ("index.html", "document.write", 0, "vector de inyección"),
     ("index.html", "eval(", 0, "vector de inyección"),
 ]
@@ -1416,6 +1434,33 @@ try {
   // verifica cifras deja pasar todo lo que el tablero DICE.
   out.datos.patron_frase = await T('#dinSemanaNota');
 
+  // ERROR 35 (28 dic 2026). La pestana "Por region" de Quien es Quien rotula
+  // ESTACIONES una columna que, con "todos los periodos", traia los registros
+  // de los 7 cortes: 96,379 donde hay 13,772. Se mide con el selector en
+  // "todos los periodos", que es el unico escenario donde el defecto existe:
+  // una sonda que se queda en el corte de omision reporta verde sobre el
+  // archivo roto, que es el error 20. El techo es lo que entrega el
+  // Explorador en ese mismo estado; un panel no puede contar mas estaciones
+  // que el padron cargado.
+  out.datos.regiones = await (async () => {
+    try {
+      const antes = await p.$eval('#periodSelect', e => e.value);
+      await p.selectOption('#periodSelect', '');
+      await p.waitForTimeout(3200);
+      await p.click('[data-prof="regiones"]').catch(() => {});
+      await p.waitForTimeout(2200);
+      const suma = await p.$$eval('#regResumen tr', tr => tr.reduce((a, x) => {
+        const c = x.cells && x.cells[1] ? x.cells[1].innerText.replace(/[^0-9]/g, '') : '';
+        return a + (c ? Number(c) : 0);
+      }, 0));
+      const tabla = await T('#tableCount');
+      await p.click('[data-prof="marcas"]').catch(() => {});
+      await p.selectOption('#periodSelect', antes);
+      await p.waitForTimeout(2600);
+      return { suma: suma, tabla: tabla };
+    } catch (e) { return null; }
+  })();
+
   // ERROR 33 (21 dic 2026). Con una estacion SIN un solo vecino dentro del
   // radio, universoLocal() cae a municipio o estado; el briefing seguia
   // diciendo "competidores en tu radio" y recomendaba, en pesos, bajar para
@@ -1884,6 +1929,32 @@ def bloque_funcional(raiz, R):
                   "estacion" % leidas,
                   "Casos elegidos en Python entre los que comparten numero de "
                   "vecinos con otra estacion de clase distinta.")
+
+    # ------------------------------------------------------------------
+    #  ERROR 35 · la pestana "Por region" contaba registros bajo el rotulo
+    #  ESTACIONES con "todos los periodos" seleccionado. El techo no es una
+    #  constante: es lo que el Explorador entrega en ese mismo estado.
+    # ------------------------------------------------------------------
+    reg = dat.get("regiones")
+    if reg and reg.get("suma"):
+        techo = _num(reg.get("tabla") or "")
+        suma = int(reg["suma"])
+        if techo and suma > techo:
+            R.add(CRITICO, "Funcional",
+                  "La pestana «Por region» cuenta %s bajo el rotulo ESTACIONES"
+                  % "{:,}".format(suma),
+                  "El Explorador entrega %s estaciones en el mismo estado del "
+                  "tablero («todos los periodos»). Un panel no puede contar mas "
+                  "estaciones que el padron cargado: esta sumando los registros "
+                  "de los cortes. Es el factor 7 de los errores 6, 15, 18, 21, "
+                  "22, 24, 26, 27 y 30." % "{:,}".format(techo), 35)
+        elif techo:
+            R.add(BIEN, "Funcional",
+                  "Las 8 regiones suman %s estaciones con «todos los periodos», "
+                  "dentro de las %s del Explorador"
+                  % ("{:,}".format(suma), "{:,}".format(techo)),
+                  "Medido con el selector en «todos los periodos», que es el "
+                  "unico estado donde el error 35 existe.")
 
     # ------------------------------------------------------------------
     #  ERROR 30 · los selectores geograficos prometen un numero y entregan otro.
@@ -2800,6 +2871,12 @@ PANELES_POR_ESTACION = [
     "renderConducta", "renderCumplimientoTope", "renderCompetencia",
     "renderCompare", "renderHist", "pintarMapa", "candidatasDe",
     "construirRejilla",
+    # Error 35 (28 de diciembre de 2026). renderProfeco queda fuera a proposito
+    # -renderDinamica mide el movimiento ENTRE cortes-, y por eso sus DOS
+    # pestanas de foto viajaban sin vigilancia: "Por region" rotulaba
+    # ESTACIONES sobre 96,379 registros. Se vigilan las pestanas, no el
+    # contenedor.
+    "renderRegiones", "renderMarcasChart",
     # Error 26 (24 de noviembre de 2026). La lista nombraba PANELES, y tableRows
     # no es un panel: es la funcion que filtra y que sus dos llamadores
     # comparten. Por eso el bloque no vio tableRows(scoped()) el dia que se
@@ -2937,6 +3014,38 @@ def bloque_fiscal(raiz, R):
               "%d archivo(s) revisado(s) por forma, no por valor." % revisados)
 
 
+def _envolvente(html, pos):
+    """(nombre, [parametros]) de la funcion que contiene la posicion dada.
+
+    Se busca hacia atras la declaracion mas cercana y se confirma que la
+    posicion cae dentro de sus llaves: una declaracion anterior que ya cerro
+    no envuelve nada.
+    """
+    mejor = None
+    for m in re.finditer(r"function\s+([A-Za-z_$][\w$]*)\s*\(([^)]*)\)", html):
+        if m.start() > pos:
+            break
+        mejor = m
+    if not mejor:
+        return None
+    j = html.find("{", mejor.end() - 1)
+    if j < 0 or j > pos:
+        return None
+    d, k = 0, j
+    while k < len(html):
+        if html[k] == "{":
+            d += 1
+        elif html[k] == "}":
+            d -= 1
+            if d == 0:
+                break
+        k += 1
+    if pos > k:
+        return None
+    pars = [x.strip() for x in mejor.group(2).split(",") if x.strip()]
+    return (mejor.group(1), pars)
+
+
 def bloque_caminos(raiz, R):
     ruta = os.path.join(raiz, "index.html")
     if not os.path.exists(ruta):
@@ -2978,9 +3087,35 @@ def bloque_caminos(raiz, R):
             arg = m.group(1).strip()
             if seguro:
                 continue
+            visto = False
             for cruda in CRUDAS:
                 if arg.startswith(cruda[:-1]) or arg == cruda or arg.startswith(cruda):
                     malos.append("%s(%s)" % (fn, arg[:28]))
+                    visto = True
+                    break
+            if visto:
+                continue
+            # ERROR 35 (28 de diciembre de 2026). El bloque seguia UN salto: veia
+            # el argumento literal. renderProfeco(scoped()) reenviaba sus propios
+            # cortes a renderRegiones(rows) -un identificador pelado-, y el
+            # bloque daba verde mientras la pestana contaba 96,379 registros
+            # bajo el rotulo ESTACIONES. Se sigue UN salto mas, y solo uno:
+            # si el argumento es un PARAMETRO de la funcion que envuelve la
+            # llamada, y esa funcion recibe de alguien un conjunto crudo, el
+            # panel esta recibiendo registros por intermediario.
+            # El capturado trae lo que sigue al parentesis: "rows)" o "rows, x".
+            ident = arg.split(")")[0].split(",")[0].strip()
+            if not re.match(r"^[A-Za-z_$][\w$]*$", ident):
+                continue
+            env = _envolvente(html, m.start())
+            if not env or ident not in env[1]:
+                continue
+            for m2 in re.finditer(r"(?<![A-Za-z0-9_])" + env[0] + r"\s*\(([^;{}]{0,60})", html):
+                if html[max(0, m2.start() - 30):m2.start()].rstrip().endswith("function"):
+                    continue
+                a2 = m2.group(1).strip()
+                if any(a2.startswith(c[:-1]) or a2 == c or a2.startswith(c) for c in CRUDAS):
+                    malos.append("%s(%s) <- %s(%s)" % (fn, ident, env[0], a2[:18]))
                     break
 
     if malos:

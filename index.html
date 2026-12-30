@@ -4083,8 +4083,17 @@ window.APP_CONFIG = {
        y el clic entregaba 21 estaciones. Factor 7.00, el de los errores 6, 15,
        18, 21, 22, 24, 26 y 27, ahora en un control de navegacion —que tambien
        hace una promesa numerica (error 25)—. Se cuentan permisos unicos. */
+    /* ERROR 34 (28 de diciembre de 2026). La correccion del 30b dejo de
+       contar REGISTROS y paso a contar permisos unicos, pero siguio
+       recorriendo state.rows: los 7 cortes de la ventana. El clic, en cambio,
+       entrega el corte SELECCIONADO. El 28 de diciembre la opcion decia
+       "Sin municipio (755 estaciones)" y el Explorador entregaba 754: una
+       estacion que estaba en el corte del 22 y ya no esta en el del 28.
+       El universo del rotulo tiene que ser el mismo que el del clic, asi que
+       se recorre periodRows() -que con "todos los periodos" devuelve la
+       ventana entera y las dos cifras vuelven a coincidir-. */
     var estados = {}, sinUbicSet = {};
-    state.rows.forEach(function (r) {
+    periodRows().forEach(function (r) {
       if (r.estado) estados[r.estado] = true;
       else sinUbicSet[permitKey(r.permiso) || r.estacion] = 1;
     });
@@ -4139,8 +4148,9 @@ window.APP_CONFIG = {
        aislar las 137 plazas homonimas que la lista escondia.
        ERROR 30b: sinMuni contaba REGISTROS. "Sin municipio (5,259)" donde hay
        752 estaciones; en Baja California Sur, "(602)" donde hay 86. */
+    /* ERROR 34: mismo universo que el clic. Ver buildGeoSelects. */
     var pares = {}, sinMuniSet = {};
-    state.rows.forEach(function (r) {
+    periodRows().forEach(function (r) {
       if (state.estado === SIN_UBICACION) { if (r.estado) return; }
       else if (state.estado && r.estado !== state.estado) return;
       if (r.municipio) {
@@ -6259,6 +6269,11 @@ window.APP_CONFIG = {
   }
 
   function renderMarcasChart(rows) {
+    /* ERROR 35. Misma pestana, mismo origen: el conteo de sitios ya era por
+       permiso unico, pero el PROMEDIO se calculaba sobre los registros de los
+       7 cortes, asi que una estacion presente en los 7 pesaba siete veces y
+       una dada de alta ayer una sola. Se colapsa a la fila vigente. */
+    var rows = unicas(rows || []);
     destroy("marcas");
     var el = $("emptyMarcas"), prod = state.product;
 
@@ -6330,6 +6345,18 @@ window.APP_CONFIG = {
   }
 
   function renderRegiones(rows) {
+    /* ERROR 35 (28 de diciembre de 2026). renderProfeco recibe los varios
+       cortes A PROPOSITO porque renderDinamica mide el movimiento ENTRE
+       cortes, y se los pasaba tal cual a sus tres pestanas. "Por region" no
+       mide movimiento: es una foto. Con "todos los periodos" la columna
+       rotulada ESTACIONES mostraba 14,379 en el Noroeste donde hay 2,054, y
+       96,379 en total donde hay 13,767. Factor 7.00, el de los errores 6, 15,
+       18, 21, 22, 24, 26, 27 y 30. Ademas el extremo "mas caro de la region"
+       se tomaba del maximo de los 7 cortes, que puede no ser el precio
+       vigente de esa estacion (error 28). El saneamiento va DENTRO de la
+       funcion que consume, no en el llamador, porque renderProfeco tiene dos
+       caminos de entrada: render() y el clic de pestana (error 21). */
+    var rows = unicas(rows || []);
     var prod = state.product;
     var grupos = {};
     rows.forEach(function (r) {
@@ -8227,7 +8254,14 @@ window.APP_CONFIG = {
       });
     });
 
-    $("periodSelect").addEventListener("change", function () { state.period = this.value; state.page = 1; sim.precio = null; render(); });
+    $("periodSelect").addEventListener("change", function () {
+      state.period = this.value; state.page = 1; sim.precio = null;
+      /* ERROR 34. Los rotulos de los selectores geograficos cuentan sobre el
+         corte seleccionado, asi que cambiar de corte los vuelve a construir.
+         buildGeoSelects conserva estado y municipio si siguen existiendo. */
+      buildGeoSelects();
+      render();
+    });
 
     $("estadoSelect").addEventListener("change", function () {
       state.estado = this.value;
