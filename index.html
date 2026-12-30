@@ -1226,6 +1226,8 @@ main.wrap{padding-block:22px 40px}
   body[data-print] td{border-bottom:.4pt solid #ddd;padding:3.5pt 3pt}
   body[data-print] tr{break-inside:avoid}
   body[data-print] .badge{border:.5pt solid #999!important;background:none!important;color:#111!important}
+  /* La columna Conducta no se imprime: estrecha la tabla y suma una hoja. */
+  body[data-print="vec"] #vecPanel .vec__cond{display:none!important}
   /* La tabla del radio puede traer 75 renglones y llenar cinco hojas. En papel
      se imprimen la referencia y los 20 primeros del orden elegido; el total y
      el recorte se DECLARAN en el pie, y el CSV sigue trayendo todos. Un piso
@@ -1250,6 +1252,7 @@ main.wrap{padding-block:22px 40px}
 .vec__delta--bajo{color:var(--regular);font-weight:600}
 .vec__delta--alto{color:var(--premium);font-weight:600}
 .vec__delta--igual{color:var(--muted)}
+td.vec__cond{white-space:nowrap}
 .table tbody tr.is-ref{background:var(--brand-tint)}
 .table tbody tr.is-ref td:first-child{box-shadow:inset 3px 0 0 var(--brand)}
 @media (max-width:760px){.vec__controls .input{min-width:100%}.vec__body{padding:0 14px 16px}}
@@ -3566,7 +3569,7 @@ window.APP_CONFIG = {
 
     sirvioCache = false;
     Promise.all([catalogo, denue, conducta])
-      .then(function (par) { denueIdx = par[1]; conductaIdx = par[2]; return par[0]; })
+      .then(function (par) { denueIdx = par[1]; conductaIdx = par[2]; guardarCoordenadas(par[0]); return par[0]; })
       .then(function (cat) { return intentar(fuentes, 0, cat, [], adelantado); })
       .then(function (res) {
         quality = res.quality;
@@ -5757,6 +5760,65 @@ window.APP_CONFIG = {
     return n ? idx : null;
   }
 
+  /* Conducta de UNA estación, para la tabla de competidores directos. Con
+     menos de COND_MIN días evaluados no se clasifica: dos cambios no son una
+     costumbre. Entre 40% y 60% no se fuerza una etiqueta: alterna. */
+  var COND_MIN = 10;
+
+  /* Vecinas de una estación, para leer la etiqueta junto a la densidad de su
+     plaza. Si está en conducta.csv manda ESE número: es el que se usó para
+     decidir quién inició. Las que no han movido precio no vienen en el archivo,
+     y se cuentan a los mismos 5 km sobre el catálogo completo; no sobre el
+     corte, que deja fuera a las que no reportaron ese día. */
+  var COND_RADIO = 5, coordsCatalogo = null, vecinasMemo = {};
+
+  function guardarCoordenadas(cat) {
+    coordsCatalogo = null; vecinasMemo = {};
+    if (!cat) return;
+    var vistas = {}, lista = [];
+    Object.keys(cat).forEach(function (k) {
+      var r = cat[k];
+      if (vistas[r.permiso] || r.lat === null || r.lon === null) return;
+      vistas[r.permiso] = 1;
+      lista.push({ clave: permitKey(r.permiso), lat: r.lat, lon: r.lon });
+    });
+    if (lista.length) coordsCatalogo = lista;
+  }
+
+  function vecinasDe(permiso) {
+    var k = permitKey(permiso), c = conductaIdx ? conductaIdx[k] : null;
+    if (c) return c.vecinos;
+    if (!coordsCatalogo) return null;
+    if (vecinasMemo[k] !== undefined) return vecinasMemo[k];
+    var yo = null, n = 0;
+    coordsCatalogo.forEach(function (x) { if (x.clave === k) yo = x; });
+    if (yo) coordsCatalogo.forEach(function (x) {
+      if (x !== yo && Math.abs(x.lat - yo.lat) < 0.05 && Math.abs(x.lon - yo.lon) < 0.06 &&
+          distanciaKm(yo, x) <= COND_RADIO) n++;
+    });
+    return (vecinasMemo[k] = yo ? n : null);
+  }
+
+  function conductaDe(permiso) {
+    var c = conductaIdx ? conductaIdx[permitKey(permiso)] : null;
+    if (!c) return { texto: "Sin cambios", detalle: "en la bitácora", c: null };
+    var dias = c.evaluados + (c.evaluados === 1 ? " día" : " días");
+    if (!c.vecinos) return { texto: "Sin vecinas", detalle: "a 5 km", c: c };
+    if (c.evaluados < COND_MIN) return { texto: "Pocos datos", detalle: dias, c: c };
+    var parte = c.inicia / c.evaluados;
+    return { texto: parte >= 0.6 ? "Suele iniciar" : parte <= 0.4 ? "Suele seguir" : "Alterna",
+             detalle: "inició " + c.inicia + " de " + dias, c: c };
+  }
+
+  function celdaConducta(permiso) {
+    if (!conductaIdx) return "";
+    var d = conductaDe(permiso), n = vecinasDe(permiso);
+    return '<td class="vec__cond">' + esc(d.texto) + '<div class="cell-addr">' + esc(d.detalle) + "</div>" +
+      (n === null || d.texto === "Sin vecinas" ? "" :
+        '<div class="cell-addr">' + n + (n === 1 ? " vecina" : " vecinas") + " a " + COND_RADIO + " km</div>") +
+      "</td>";
+  }
+
   function renderConducta(rows) {
     var caja = $("condCards"), nota = $("condNote"), pie = $("condNota"),
         sec = $("condPanel");
@@ -7549,7 +7611,7 @@ window.APP_CONFIG = {
         '<td><span class="cell-permit">' + (esc(v.ref.permiso) || "—") + "</span></td>" +
         '<td class="is-num vec__dist">—</td>' +
         '<td class="is-num">' + money(v.ref[v.prod]) + "</td>" +
-        '<td class="is-num vec__delta--igual">—</td></tr>'
+        '<td class="is-num vec__delta--igual">—</td>' + celdaConducta(v.ref.permiso) + "</tr>"
     ];
 
     lista.forEach(function (x) {
@@ -7572,7 +7634,8 @@ window.APP_CONFIG = {
         '<td><span class="cell-permit">' + (esc(x.row.permiso) || "—") + "</span></td>" +
         '<td class="is-num vec__dist">' + x.km.toFixed(2) + " km</td>" +
         '<td class="is-num">' + money(x.precio) + "</td>" +
-        '<td class="is-num ' + cls + '">' + signo + money(Math.abs(x.delta)) + "</td></tr>"
+        '<td class="is-num ' + cls + '">' + signo + money(Math.abs(x.delta)) + "</td>" +
+        celdaConducta(x.row.permiso) + "</tr>"
       );
     });
 
@@ -7582,6 +7645,7 @@ window.APP_CONFIG = {
         '<th class="is-num">Distancia</th>' +
         '<th class="is-num">' + esc(etiqueta) + "</th>" +
         '<th class="is-num">Vs. tu precio</th>' +
+        (conductaIdx ? '<th class="vec__cond">Conducta</th>' : "") +
       "</tr></thead><tbody>" + filas.join("") + "</tbody>";
 
     if (caja) caja.hidden = false;
@@ -7590,6 +7654,18 @@ window.APP_CONFIG = {
       "Distancia en línea recta (Haversine) desde las coordenadas del catálogo de la CNE, no por carretera. " +
       "Solo aparecen las estaciones que reportaron " + etiqueta + " en el corte " +
       (state.period || "vigente") + "; una estación sin reporte ese día no se lista aunque esté enfrente.";
+    /* Va en su propio elemento para salir de la hoja junto con la columna. */
+    if (nota && conductaIdx) {
+      var notaCond = document.createElement("span");
+      notaCond.className = "vec__cond";
+      notaCond.textContent = " Conducta: «inició» es mover cualquier producto sin que ninguna vecina a 5 km lo " +
+        "hiciera en los dos días previos. Es un patrón, no una prueba de causa, y no dice quién se movió primero " +
+        "dentro del mismo día. Con menos de " + COND_MIN + " días evaluados no se clasifica. " +
+        "Ojo: entre más vecinas tiene una estación, más difícil es que aparezca como quien inicia, porque casi " +
+        "siempre alguna acaba de cambiar su precio. Compara la etiqueta solo entre estaciones con un número " +
+        "parecido de vecinas.";
+      nota.appendChild(notaCond);
+    }
   }
 
   /* ---------------------------------------------------------
@@ -7695,7 +7771,8 @@ window.APP_CONFIG = {
       "Competidor", "Nombre comercial", "Permiso CRE", "Municipio", "Estado", "Direccion",
       "Distancia km", "Precio", "Diferencia vs referencia", "Posicion",
       "Insignia", "Ambito de la insignia", "Muestra de la insignia",
-      "Percentil dentro del radio de la referencia"
+      "Percentil dentro del radio de la referencia",
+      "Conducta", "Dias que inicio", "Dias que siguio", "Dias evaluados"
     ].map(csvCampo).join(",")];
 
     /* El percentil se calcula sobre el radio DE LA REFERENCIA —incluida ella
@@ -7713,6 +7790,7 @@ window.APP_CONFIG = {
     }
 
     v.lista.forEach(function (x) {
+      var cond = conductaDe(x.row.permiso);
       var cls = clasificar(x.row, v.prod);
       lineas.push([
         v.ref.estacion || v.ref.permiso, v.ref.permiso, etiqueta, radio, state.period || "",
@@ -7724,7 +7802,9 @@ window.APP_CONFIG = {
         cls ? cls.texto : "Sin clasificar",
         cls ? (cls.alcance || "") : "",
         cls && cls.n ? cls.n : "",
-        pctEnRadio(x.precio)
+        pctEnRadio(x.precio),
+        conductaIdx ? cond.texto : "",
+        cond.c ? cond.c.inicia : "", cond.c ? cond.c.sigue : "", cond.c ? cond.c.evaluados : ""
       ].map(csvCampo).join(","));
     });
 
