@@ -667,6 +667,13 @@ de permiso cubre las cinco variantes observadas: `EXP/ES`, `EXP/ESA` (autoconsum
   comparación y el subtítulo las cuenta.
   No hay comparativa por marca: la columna `Marca` del padrón de la CNE está vacía al 100%.
 - **Distribución de precios.** Cuántas estaciones caen en cada rango.
+- **Competidores directos.** Cada estación dentro del radio, con distancia, precio y diferencia. La
+  columna **Conducta** sale de `conducta.csv`: «Suele iniciar» con 60% o más de sus días evaluados,
+  «Suele seguir» con 40% o menos, «Alterna» en medio, y «Pocos datos» con menos de 10 días. Cuenta
+  cambios de cualquier producto, siempre a 5 km. Cada celda dice cuántas vecinas tiene la estación:
+  entre más vecinas, más difícil es aparecer como quien inicia, así que la etiqueta solo se compara
+  entre plazas de densidad parecida. El CSV descargable trae los días de cada una. La columna no sale
+  en la hoja impresa y, si `conducta.csv` no carga, tampoco aparece en pantalla.
 - **Explorador.** Búsqueda por estación, permiso CRE, municipio o dirección; orden por cualquier
   columna; paginación; etiquetas de mínimo, máximo y tipo de diésel.
 
