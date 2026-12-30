@@ -84,8 +84,8 @@ def get_server() -> FastMCP:
         version="1.0.0",
         instructions=(
             "Official daily gasoline (regular/Magna, premium) and diesel prices for ~13,800 gas stations in Mexico, "
-            "from the Comisión Nacional de Energía (CNE, ex-CRE) public feed, cleaned and enriched by the LB GAS 23 "
-            "dashboard ETL (INEGI DENUE names, 5 km competitive bands, price-move log since 2026-10-01, history since "
+            "from the Comisión Nacional de Energía (CNE, ex-CRE) public feed, cleaned and enriched by our "
+            "daily pipeline (INEGI DENUE names, 5 km competitive bands, price-move log since 2026-10-01, history since "
             "2026-08-19). Prices are MXN per liter; timestamps are ISO 8601 in UTC-6. Start with "
             "find_cheapest_fuel_near or search_gas_stations; use get_station_report for a full station profile."
         ),
@@ -225,7 +225,7 @@ def get_server() -> FastMCP:
         hist = sorted({r["Fecha"] for r in snap.history})
         mv = [r["Fecha"] for r in snap.moves]
         return DataStatus(
-            source="CNE public price feed via LB GAS 23 dashboard ETL (" + store.base_url + ")",
+            source="CNE public price feed, cleaned and enriched once a day",
             latest_cut=snap.cut_time(snap.latest) or None,
             cuts_in_memory=snap.dates,
             stations_in_catalog=len(snap.stations),
