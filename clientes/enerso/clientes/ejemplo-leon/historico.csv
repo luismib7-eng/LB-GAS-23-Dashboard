@@ -803,3 +803,9 @@ Fecha,Ambito,Clave,Producto,Promedio,Estaciones
 2026-12-31,nacional,MX,Diesel,26.9884,10473
 2026-12-31,nacional,MX,Premium,28.6621,12998
 2026-12-31,nacional,MX,Regular,23.7400,13793
+2027-01-01,estado,Guanajuato,Diesel,27.0340,606
+2027-01-01,estado,Guanajuato,Premium,29.2275,689
+2027-01-01,estado,Guanajuato,Regular,23.9198,720
+2027-01-01,nacional,MX,Diesel,26.9849,10477
+2027-01-01,nacional,MX,Premium,28.6654,12999
+2027-01-01,nacional,MX,Regular,23.7369,13796
