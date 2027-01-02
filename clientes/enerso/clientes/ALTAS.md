@@ -1,6 +1,6 @@
 # Subcuentas activas
 
-Corte del 2027-01-01 · 3 de 15 subcuentas contratadas
+Corte del 2027-01-02 · 3 de 15 subcuentas contratadas
 
 | Cliente | Estación | Plaza | Radio datos | Estaciones |
 |---|---|---|---|---|

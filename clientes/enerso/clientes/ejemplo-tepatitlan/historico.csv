@@ -809,3 +809,9 @@ Fecha,Ambito,Clave,Producto,Promedio,Estaciones
 2027-01-01,nacional,MX,Diesel,26.9849,10477
 2027-01-01,nacional,MX,Premium,28.6654,12999
 2027-01-01,nacional,MX,Regular,23.7369,13796
+2027-01-02,estado,Jalisco,Diesel,27.0844,775
+2027-01-02,estado,Jalisco,Premium,29.4711,942
+2027-01-02,estado,Jalisco,Regular,24.0111,980
+2027-01-02,nacional,MX,Diesel,26.9841,10477
+2027-01-02,nacional,MX,Premium,28.6653,12999
+2027-01-02,nacional,MX,Regular,23.7379,13795
